@@ -30,6 +30,7 @@ button:disabled{opacity:.45}
 #tabs #army.sel{background:#5a4a1e;border-color:var(--gold)}
 #cmds{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 #cmds button{min-height:52px;font-weight:700;font-size:16px}
+#doHalf{grid-column:1/-1;background:#5a4a1e;border-color:var(--gold)}
 #doAtk{background:#8e2f2f;border-color:#ff7a6a}
 #doDef{background:#24598a;border-color:#7ac4ff}
 #pick{display:grid;grid-template-columns:1fr auto auto auto;gap:5px;align-items:center;background:var(--panel);border:2px solid var(--gold);border-radius:10px;padding:5px 8px;font-size:12px}
@@ -98,6 +99,8 @@ button:disabled{opacity:.45}
 #menu button{background:linear-gradient(#2b4166,#1e2f4d);border:1px solid #4a648f;border-radius:12px;box-shadow:0 3px 0 #0a1020}
 #menu button:active{transform:translateY(2px);box-shadow:0 1px 0 #0a1020}
 #menu button.sel{background:linear-gradient(#5a4a1e,#3b3018);border:2px solid #ffd45c;box-shadow:0 0 12px #ffd45c66}
+#camp{width:100%;min-height:54px;font-weight:700}
+#camp small{display:block;color:#ffd45c;font-weight:400}
 #maps.pick{display:grid;grid-template-columns:1fr 1fr;width:100%}
 #maps button{min-height:52px;font-weight:700}
 #teams,#levels.pick{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:none;gap:6px}
@@ -132,7 +135,7 @@ button:disabled{opacity:.45}
  <div id="pick" hidden><b id="pickName"></b><button id="pickUp"></button><button id="pickSell"></button><button id="pickX" aria-label="Yopish">✖</button></div>
  <div id="acts"><button id="k0"></button><button id="k1"></button><button id="k2"></button><button id="k3"></button></div>
  <div id="util"><button id="save">🛟 Qutqaruv</button><button id="follow">🎯 Kamera</button><button id="auto">Avto</button><button id="home">🏰 Uyim</button><button id="mute" aria-label="Ovoz">🔊</button><button id="pause" aria-label="Pauza">⏸</button></div>
- <div id="cmds" hidden><button id="doAtk">⚔️ Hujum</button><button id="doDef">🛡️ Himoya</button></div>
+ <div id="cmds" hidden><button id="doAtk">⚔️ Hujum</button><button id="doDef">🛡️ Himoya</button><button id="doHalf">✂️ Yarmi hujum, yarmi himoya</button></div>
  <div id="tabs"><button data-t="b" class="sel">Binolar</button><button data-t="s">Doʻkon</button><button id="army">⚔️ Hujum</button></div>
  <div id="tray"></div>
 </div>
@@ -158,6 +161,7 @@ button:disabled{opacity:.45}
  </nav>
  <main id="mbody">
   <section>
+   <h2>Kampaniya</h2><button id="camp"></button>
    <h2>Xarita</h2><div id="maps" class="pick"></div>
    <h2>Rejim</h2><div id="teams"></div>
    <h2>Botlar kuchi</h2><div id="levels" class="pick"></div>
@@ -175,7 +179,7 @@ button:disabled{opacity:.45}
   </section>
   <section hidden>
    <div id="sets"><button id="gfx">Grafika</button><button id="music">🎵 Musiqa</button><button id="full">⛶ Toʻliq ekran</button><button id="how">❓ Qoʻllanma</button></div>
-   <p>Yerga bosing: qahramon yuradi. Suring: kamera. Ikki barmoq: yaqinlashtirish. ⚔️ Hujum: qoʻshinga hujum yoki himoya buyrugʻi. Yuqoridagi rangli tugma: qalʼani koʻrish. 4-skill 6-darajada ochiladi.</p>
+   <p>Yerga bosing: qahramon yuradi. Suring: kamera. Ikki barmoq: yaqinlashtirish. ⚔️ Hujum: hujum, himoya yoki qoʻshinni boʻlish. Yomgʻir va tuman jangga taʼsir qiladi. Yuqoridagi rangli tugma: qalʼani koʻrish. 4-skill 6-darajada ochiladi.</p>
   </section>
  </main>
  <footer id="mfoot">
@@ -217,12 +221,17 @@ let teamSize=1,myTeam=1,level=1,paused=false;
 const LEVELS=[['Oson',2.4,.7],['Oʻrta',1.5,1],['Qiyin',1,1.35]];
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('olti_'+k);localStorage.setItem('olti_'+k,v)}catch(e){}return null};
 level=[0,1,2].includes(+store('level'))&&store('level')!==null?+store('level'):1;
-const botLv=P=>!P.human&&T(P.id)!==T(ME)?LEVELS[G.level]:LEVELS[1];
+const botLv=P=>camp&&!P.human?['',CAMPAIGN[camp-1][3],CAMPAIGN[camp-1][4]]:!P.human&&T(P.id)!==T(ME)?LEVELS[G.level]:LEVELS[1];
 // hero colours unlocked with stars: [name, stars needed, colour]
 const SKINS=[['Oddiy',0,null],['Oltin',5,0xffd700],['Muz',12,0x9ff3ff],['Olov',25,0xff3300],['Soya',40,0x2b1b45],['Zumrad',60,0x10c878],['Yoqut',90,0xe0115f],['Shohona',130,0x7b2fd0]];
 let stars=+store('stars')||0,skin=+store('skin')||0;
 if(!SKINS[skin]||SKINS[skin][1]>stars)skin=0;
-const T=o=>o===6?99:Math.floor(o/teamSize);
+let camp=0; // campaign level being played, 0 = normal game
+const T=o=>o===6?99:camp?(o===ME?0:1):Math.floor(o/teamSize);
+// [name, map, enemy seats, bot think s, enemy income, enemy castle strength]
+const CAMPAIGN=[['Birinchi jang',0,[3],2.6,.5,.7],['Chegara',0,[3],2.2,.65,.85],['Ikki dushman',2,[2,4],2.4,.55,.8],['Choʻl lashkari',2,[3],1.5,1,1.2],['Muz darasi',1,[2,4],2,.75,1],
+ ['Uch ittifoqchi',1,[1,3,5],2.2,.6,.9],['Temir devor',0,[2,4],1.5,.95,1.3],['Vulqon etagi',3,[1,3,5],1.7,.8,1.1],['Toʻrt lashkar',2,[1,2,4,5],1.6,.75,1.1],['Soʻnggi qalʼa',3,[1,2,3,4,5],1.6,.75,1.2]];
+const campDone=()=>Math.max(0,Math.min(CAMPAIGN.length,+store('camp')||0));
 const BOSSES={x4:['Polvon Boss',0x4a3560,0xd44cff],x5:['Olov Boss',0x8e2f1f,0xff8a2a],x6:['Muz Boss',0x2f6f9e,0x8fe8ff]};
 const isBoss=c=>Object.prototype.hasOwnProperty.call(BOSSES,c);
 /* ---------- sound (synthesised, no files) ---------- */
@@ -245,6 +254,9 @@ const audible=(x,z)=>Math.hypot(x-cx,z-cz)<zoom*1.1;
 addEventListener('pointerdown',unlockAudio);
 /* ---------- day and night ---------- */
 const isNight=t=>t%180>=120;
+// 0 clear, 1 rain, 2 fog: changes every minute, the same for everyone in an online game
+const WX=['','🌧️ Yomgʻir: hamma sekinlashdi, olov minorasi kuchsiz','🌫️ Tuman: oʻq va sehr yaqinroqdan otiladi'];
+const wx=()=>G?[0,0,1,0,2,0,1,2][Math.floor(G.t/60)%8]:0;
 
 /* ---------- 3D ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:!(navigator.deviceMemory<=4),powerPreference:'high-performance'});
@@ -255,11 +267,13 @@ const camera=new THREE.PerspectiveCamera(45,1,1,1800);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 scene.fog=new THREE.Fog(0x9fc4d8,140,420);scene.background=new THREE.Color(0x9fc4d8);
 const hemi=new THREE.HemisphereLight(0xcfe6ff,0x4a5a32,.72);scene.add(hemi);
-const DAY=new THREE.Color(0x9fc4d8),NIGHT=new THREE.Color(0x141c33);let dark=0;
+const GREY=new THREE.Color(0x8d99a6),DAY=new THREE.Color(0x9fc4d8),NIGHT=new THREE.Color(0x141c33);let dark=0;
 function sky(dt){
  dark+=((G&&isNight(G.t)?1:0)-dark)*Math.min(1,dt*.8);
  hemi.intensity=.72-.34*dark;sun.intensity=.95-.7*dark;
- scene.background.copy(DAY).lerp(NIGHT,dark);scene.fog.color.copy(scene.background);
+ const w=$('menu').hidden?wx():0,k=Math.min(1,dt*.8);
+ scene.background.copy(DAY).lerp(NIGHT,dark);if(w)scene.background.lerp(GREY,w===2?.6:.35);scene.fog.color.copy(scene.background);
+ scene.fog.near+=((w===2?zoom*.7:140)-scene.fog.near)*k;scene.fog.far+=((w===2?zoom*2.4:420)-scene.fog.far)*k;
 }
 const sun=new THREE.DirectionalLight(0xffe4b0,.95);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0008;
 scene.add(sun,sun.target);
@@ -508,6 +522,8 @@ function renderQuests(){
 }
 let flakeT=0;
 function weather(dt){
+ if(G&&$('menu').hidden){const w=wx();if(w!==G.wx){G.wx=w;if(w)say(WX[w])}
+  if(w===1)for(let i=0;i<3;i++){const x=cx+(Math.random()-.5)*zoom*1.2,z=cz+(Math.random()-.5)*zoom;spark('box',0x9fc8ff,.55,.5,(m,k)=>{m.position.set(x-k*2,13*(1-k),z);m.scale.set(.07,1.1,.07);m.rotation.z=-.15})}}
  if(!G||(curMap!==1&&curMap!==3)||!$('menu').hidden||(flakeT-=dt)>0)return;flakeT=.12;
  const x=cx+(Math.random()-.5)*zoom*1.2,z=cz+(Math.random()-.5)*zoom,up=curMap===3;
  spark('ico',up?0xff8a2a:0xffffff,.9,2.2,(m,k)=>{m.position.set(x+Math.sin(k*8)*.8,up?k*12:14*(1-k),z);m.scale.setScalar(up?.14*(1-k):.17)});
@@ -562,6 +578,8 @@ function survivalEnd(){
  finish('Omon qolish tugadi',`Siz ${n} ta toʻlqinga bardosh berdingiz. `+(n>old?'🏆 Yangi rekord!':'Rekord: '+old),false);
 }
 function renderShop(){
+ const done=campDone(),next=Math.min(done+1,CAMPAIGN.length);
+ $('camp').innerHTML=`🗺️ ${next}-bosqich: ${CAMPAIGN[next-1][0]}<small>${'★'.repeat(done)}${'☆'.repeat(CAMPAIGN.length-done)}</small>`;
  $('maps').innerHTML=MAPS.map((m,i)=>`<button data-m="${i}" class="${i===curMap?'sel':''}">${m.n}</button>`).join('');
  $('ups').innerHTML=UPS.map(([n,e],i)=>{const l=upLv[i],max=l>=5;return `<button data-u="${i}" ${max||freeStars()<upCost(l)?'disabled':''}><b>${n}</b><small>${e} · ${'★'.repeat(l)}${'☆'.repeat(5-l)} · ${max?'toʻliq':upCost(l)+'⭐'}</small></button>`}).join('');
  $('upline').textContent='Kuchaytirish (botlarga qarshi). Sarflash uchun: ⭐ '+freeStars();
@@ -600,16 +618,19 @@ function tryPlace(x,z){
 }
 /* ---------- walls, new towers, upgrading and selling ---------- */
 // build kinds: 0-2 houses, 3 tower, 4 mine, 5 castle upgrade, 6 miner, 7 fire, 8 ice, 9 lightning, 10 wall, 11 gate
-const PRICE={3:180,4:120,7:260,8:220,9:300,10:40,11:90};
+const PRICE={3:180,4:120,7:260,8:220,9:300,10:40,11:90,12:350,13:300};
+// [name, spawn s, hp, damage, range, cooldown, speed, radius]; made by workshops 12 and 13
+const SIEGE=[['Katapulta',20,480,95,19,2.4,6.6,1.1],['Taran',20,2200,120,2.2,1.5,6.2,1.2]],MAXSIEGE=4;
+const isWorks=k=>k===12||k===13,isSiege=c=>c[0]==='s',isFort=t=>t.kind==='build'||t.kind==='castle';
 const TOWERS={3:{n:'Minora',hp:900,dmg:38,range:13,cd:1.1},7:{n:'🔥 Olov minorasi',hp:900,dmg:30,range:12,cd:1.4},8:{n:'❄️ Muz minorasi',hp:900,dmg:22,range:12,cd:1.1},9:{n:'⚡ Chaqmoq minorasi',hp:850,dmg:42,range:14,cd:1.5}};
 const MAXLV=2,MAXWALL=30;
 const isWallKind=k=>k===10||k===11;
-const codeOf=(race,k)=>isWallKind(k)?'w'+race+(k-10):'b'+race+k;
-const kindOf=e=>e.code[0]==='w'?10+ +e.code[2]:+e.code[2];
+const codeOf=(race,k)=>isWallKind(k)?'w'+race+(k-10):'b'+race+(isWorks(k)?k-7:k);
+const kindOf=e=>e.code[0]==='w'?10+ +e.code[2]:e.code[2]==='5'||e.code[2]==='6'?+e.code[2]+7:+e.code[2];
 const basePrice=(P,k)=>k<3?RACES[P.race].u[k][1]:PRICE[k];
 const upPrice=(P,k,lv)=>Math.round(basePrice(P,k)*.8*(lv+1));
 const sellPrice=(P,k,lv)=>{let s=basePrice(P,k);for(let i=0;i<lv;i++)s+=upPrice(P,k,i);return Math.floor(s/2)};
-const nameOfKind=(P,k)=>k<3?RACES[P.race].u[k][0]+' uyi':k===4?'Oltin koni':k===10?'Devor':k===11?'Darvoza':TOWERS[k].n;
+const nameOfKind=(P,k)=>k<3?RACES[P.race].u[k][0]+' uyi':k===4?'Oltin koni':k===10?'Devor':isWorks(k)?SIEGE[k-12][0]+' ustaxonasi':k===11?'Darvoza':TOWERS[k].n;
 const wallCount=o=>G.ents.filter(e=>!e.gone&&e.o===o&&e.code[0]==='w').length;
 const ownBuilding=(P,id)=>G.ents.find(e=>e.id===id&&e.o===P.id&&e.kind==='build'&&!e.gone);
 function upgradeB(P,id){
@@ -665,7 +686,7 @@ function wallMesh(o,gate){
  return mesh('w'+o+(gate?1:0),p);
 }
 /* ---------- attack order: the army goes to a chosen point ---------- */
-let aiming=false,flagM=null;
+let aiming=false,flagM=null,aimHalf=false;
 function setAim(on){
  $('cmds').hidden=true;aiming=on;$('msg').classList.toggle('aim',on);$('army').classList.toggle('sel',on);$('army').textContent=on?'✖ Bekor qilish':'⚔️ Hujum';
  if(on){stopPlacing();picked=null;$('pick').hidden=true;note('👇 Endi dushman qalʼasini yoki joyni bosing',1e9)}else note('',0);
@@ -673,9 +694,9 @@ function setAim(on){
 function sendArmy(x,z){
  const P=G.players[ME],E=G.surv?null:G.players.find(q=>q.alive&&T(q.id)!==T(ME)&&Math.hypot(q.x-x,q.z-z)<28);if(E){x=E.x;z=E.z}
  const p={x:r1(Math.max(-MAP,Math.min(MAP,x))),z:r1(Math.max(-MAP,Math.min(MAP,z)))};
- if(cmd('g',p.x,p.z)){P.rally=p;sfx('horn')}
+ if(cmd('g',p.x,p.z,aimHalf?1:0)){P.rally=p;P.split=aimHalf;sfx('horn')}
  setAim(false);const n=G.ents.filter(e=>!e.gone&&e.o===ME&&e.kind==='unit').length;
- note(!n?'⚠️ Qoʻshin yoʻq: avval askar chiqaradigan bino quring':E?'⚔️ '+n+' askar '+NAMES[E.id]+' qalʼasiga hujumga ketdi!':'🚩 '+n+' askar bayroqqa ketdi!',4);
+ note(!n?'⚠️ Qoʻshin yoʻq: avval askar chiqaradigan bino quring':aimHalf?'✂️ Yarmi hujumga, yarmi bazani qoʻriqlaydi!':E?'⚔️ '+n+' askar '+NAMES[E.id]+' qalʼasiga hujumga ketdi!':'🚩 '+n+' askar bayroqqa ketdi!',4);
 }
 function flagMark(){
  const p=G&&!G.ended&&G.players[ME].alive&&G.players[ME].rally;
@@ -685,6 +706,7 @@ function flagMark(){
 }
 function soldier(o,race,type){return figure('u'+o+race+type,soldierParts(COL[o],race,type))}
 function building(o,race,kind){
+ if(kind===5||kind===6)return mesh('works'+o+kind,worksParts(COL[o],kind-5));
  const c=COL[o],wall=[0xd8cdb4,0x9b7a55,0xbfe0c4,0x77728a][race],stone=0x8b9099,trim=mix(wall,.72),win=0xffe27a,door=0x4a3322,p=[];
  const B=(w,h,d,x,y,z,col)=>p.push(['box',w,h,d,x,y,z,col]),Y=(r,h,n,x,y,z,col)=>p.push(['cyl',r,h,n,x,y,z,col]),N=(r,h,n,x,y,z,col)=>p.push(['cone',r,h,n,x,y,z,col]),O=(rx,ry,rz,x,y,z,col)=>p.push(E(rx,ry,rz,x,y,z,col));
  const flag=(x,y,z)=>{B(.08,1.1,.08,x,y+.55,z,0x444444);B(.65,.4,.05,x+.35,y+.85,z,c);O(.09,.09,.09,x,y+1.15,z,GOLD)};
@@ -953,10 +975,10 @@ function minerMesh(o){
 function model(code,o){
  const t=code[0],a=+code[1],b=+code[2];let m,s=1;
  if(t==='c')m=castleMesh(o,a);else if(t==='h'){m=heroMesh(o,a);s=1.6}else if(t==='u'){m=soldier(o,a,b);s=RACES[a].u[b][8]}
- else if(t==='b'){m=building(o,a,b)}else if(t==='w'){m=wallMesh(o,b)}else if(t==='m'){m=minerMesh(o);s=1.15}else if(isBoss(code)){m=bossMesh(o,code);s=1.25}else{m=monsterMesh(code);s=code==='x2'?1.3:1.1}
+ else if(t==='s'){m=siegeMesh(o,a);s=1.15}else if(t==='b'){m=building(o,a,b)}else if(t==='w'){m=wallMesh(o,b)}else if(t==='m'){m=minerMesh(o);s=1.15}else if(isBoss(code)){m=bossMesh(o,code);s=1.25}else{m=monsterMesh(code);s=code==='x2'?1.3:1.1}
  m.scale.set(s,s,s);m.rotation.order='YXZ';return m;
 }
-const KIND={c:'castle',h:'hero',u:'unit',b:'build',m:'miner',x:'unit',w:'build'};
+const KIND={c:'castle',h:'hero',u:'unit',s:'unit',b:'build',m:'miner',x:'unit',w:'build'};
 
 /* ---------- skills ---------- */
 function cast(P,k){
@@ -1029,8 +1051,8 @@ function exec(P,t,a,b,c){
  if(t==='k'&&int(a,4))return cast(P,a);
  if(t==='m'&&Number.isFinite(a)&&Number.isFinite(b)){P.hero.dest={x:Math.max(-MAP,Math.min(MAP,a)),z:Math.max(-MAP,Math.min(MAP,b))};return true}
  if(t==='t'&&int(a,6)&&T(a)!==T(P.id)&&G.players[a].alive){P.target=a;P.rally=null;return true}
- if(t==='d'){P.rally=null;for(const e of G.ents)if(e.o===P.id&&e.kind==='unit')e.foe=null;return true}
- if(t==='g'&&Number.isFinite(a)&&Number.isFinite(b)){P.rally={x:Math.max(-MAP,Math.min(MAP,a)),z:Math.max(-MAP,Math.min(MAP,b))};for(const e of G.ents)if(e.o===P.id&&e.kind==='unit')e.foe=null;return true}
+ if(t==='d'){P.rally=null;P.split=false;for(const e of G.ents)if(e.o===P.id&&e.kind==='unit')e.foe=null;return true}
+ if(t==='g'&&Number.isFinite(a)&&Number.isFinite(b)){P.split=!!c;P.rally={x:Math.max(-MAP,Math.min(MAP,a)),z:Math.max(-MAP,Math.min(MAP,b))};for(const e of G.ents)if(e.o===P.id&&e.kind==='unit')e.foe=null;return true}
  if(t==='r')return rescue(P);
  if(t==='a'){P.auto=!P.auto;P.hero.dest=null;return true}
  return false;
@@ -1144,7 +1166,7 @@ function hostStart(){
 function leave(){
  if(cfg)(NET.done||(NET.done=new Set())).add(cfg.id);
  if(room)room.presence({lobby:null,game:null,g:null,c:null}).catch(()=>{});
- mode='solo';cfg=null;ME=0;
+ mode='solo';cfg=null;ME=0;camp=0;
 }
 (async()=>{
  try{room=await window.claude?.use?.('room')}catch(e){room=null}
@@ -1182,8 +1204,8 @@ function newGame(){
  let c=cfg;
  if(!c){const h=[myHero],r=[myRace];for(let i=1;i<6;i++){h.push((myHero+i)%HEROES.length);r.push(Math.floor(Math.random()*4))}c={seed:Math.floor(Math.random()*1e9),h,r,seats:['me'],ts:myTeam,lv:level}}
  const surv=!cfg&&survival;
- teamSize=!surv&&(c.ts===2||c.ts===3)?c.ts:1;
- curMap=MAPS[c.mp]?c.mp:curMap;
+ teamSize=!surv&&!camp&&(c.ts===2||c.ts===3)?c.ts:1;
+ curMap=camp?CAMPAIGN[camp-1][1]:MAPS[c.mp]?c.mp:+store('map')||0;if(!MAPS[curMap])curMap=0;
  world(c.seed);
  G={t:0,uid:0,ents:[],res:[],resT:0,players:[],creepT:30,bossT:BOSS_EVERY,bossN:0,night:false,awarded:false,level:c.lv??1,over:false,ended:false,watch:false,lost:false,ev:[],surv,wave:0,waveT:30};
  Object.assign(NET,{q:[],seq:0,seen:[],gone:[],acc:0,k:0,parts:{},got:0,last:now0,map:new Map()});
@@ -1207,12 +1229,13 @@ function newGame(){
   }
   if(mode==='solo')applyUps(G.players[ME]);
   if(surv)for(const P of G.players)if(P.id!==ME){P.castle.hp=0;eliminateQuiet(P.id)}
-  for(const camp of CAMPS)spawnCamp(camp);
+  if(camp){const L=CAMPAIGN[camp-1];for(const P of G.players)if(P.id!==ME){if(!L[2].includes(P.id)){P.castle.hp=0;eliminateQuiet(P.id)}else{P.castle.hp=P.castle.max=Math.round(3500*L[5])}}}
+  for(const lair of CAMPS)spawnCamp(lair);
   for(let i=0;i<90;i++)spawnRes();
  }
  $('chips').hidden=!!G.surv;
  follow=true;focus(G.players[ME].x,G.players[ME].z+3);
- $('end').hidden=true;renderTray();labels();say('Qahramon va qalʼangiz tayyor. Bino quring!');
+ $('end').hidden=true;renderTray();labels();say(camp?camp+'-bosqich: '+CAMPAIGN[camp-1][0]+'. Barcha dushman qalʼalarini buzing!':'Qahramon va qalʼangiz tayyor. Bino quring!');
 }
 function eliminateQuiet(o){G.players[o].alive=false;for(const e of G.ents)if(e.o===o){e.gone=true;scene.remove(e.m)}G.ents=G.ents.filter(e=>!e.gone)}
 function add(e){e.acd=Math.random()*.5;e.think=0;e.slow=e.stun=e.rage=e.haste=0;e.hit=0;e.id=++G.uid;e.m=model(e.code,e.o);G.ents.push(e);e.m.position.set(e.x,0,e.z);return e}
@@ -1220,6 +1243,28 @@ function spawnUnit(o,race,type,x,z,weak){
  const u=RACES[race].u[type],P=G.players[o],k=(P?(1+P.up*.12)*(1+Math.max(0,G.t-180)/240):1)*(weak||1);
  const e=add({kind:'unit',code:'u'+race+type,o,x:x+Math.random()-.5,z:z+Math.random()-.5,hp:u[3]*k,max:u[3]*k,dmg:u[4]*k,range:u[5],cd:u[6],spd:u[7]*1.8,r:.5*u[8],bounty:Math.round(u[1]/9)});
  return e;
+}
+function spawnSiege(P,b){
+ const k=b.type-12,s=SIEGE[k];if(G.ents.filter(e=>!e.gone&&e.o===P.id&&isSiege(e.code)).length>=MAXSIEGE)return 2;
+ const m=(1+P.up*.12)*(1+.25*(b.lv||0));
+ add({kind:'unit',code:'s'+k,o:P.id,x:b.x-Math.cos(P.a)*3+Math.random()-.5,z:b.z-Math.sin(P.a)*3+Math.random()-.5,hp:s[2]*m,max:s[2]*m,dmg:s[3]*m,range:s[4],cd:s[5],spd:s[6],r:s[7],bounty:40});
+ return s[1]*(1-.12*(b.lv||0));
+}
+function siegeMesh(o,k){
+ const c=COL[o],p=[],B=(w,h2,d,x,y,z,col)=>p.push(['box',w,h2,d,x,y,z,col]),O=(rx,ry,rz,x,y,z,col)=>p.push(E(rx,ry,rz,x,y,z,col));
+ for(const x of[-.85,.85])for(const z of[-.8,.8]){O(.18,.45,.45,x,.45,z,0x3a2a1c);O(.22,.14,.14,x,.45,z,GOLD)}
+ B(1.5,.3,2.3,0,.65,0,WOOD);
+ if(k===0){for(const x of[-.6,.6]){B(.2,1.3,.2,x,1.4,.3,LEATHER)}B(1.4,.18,.18,0,2,.3,LEATHER);B(.18,.18,2.4,0,2.05,-.2,WOOD);O(.45,.18,.45,0,2.1,-1.35,LEATHER);O(.34,.34,.34,0,2.35,-1.35,0x8b939c);B(.6,.55,.6,0,1.75,1,0x6b6f78);B(.6,.4,.05,0,1.2,-1.18,c)}
+ else{for(const x of[-.65,.65])for(const z of[-.8,.8])B(.16,1.2,.16,x,1.35,z,LEATHER);for(const x of[-1,1])p.push(['box',.95,.14,2.3,x*.4,2.15,0,c,0,-x*.55]);B(.18,.18,2.3,0,2.45,0,GOLD);O(.3,.3,1.35,0,1.25,.35,0x6a4428);O(.42,.42,.4,0,1.25,1.7,STEEL);p.push(C(.2,.45,0,1.25,2.2,STEEL,Math.PI/2))}
+ return mesh('s'+o+k,p);
+}
+function worksParts(c,k){
+ const p=[],B=(w,h2,d,x,y,z,col)=>p.push(['box',w,h2,d,x,y,z,col]),O=(rx,ry,rz,x,y,z,col)=>p.push(E(rx,ry,rz,x,y,z,col));
+ B(3.4,.3,3,0,.15,0,0x8b9099);B(2.8,1.8,2.2,0,1.2,-.2,0x9b7a55);for(const x of[-1,1])p.push(['box',1.75,.18,2.7,x*.75,2.4,-.2,c,0,-x*.5]);B(1.3,1.2,.1,0,.9,.92,0x3a2a1c);
+ O(.14,.55,.55,1.55,.75,1.2,0x3a2a1c);O(.18,.14,.14,1.55,.75,1.2,GOLD);
+ if(k===0){O(.32,.32,.32,-1.3,.6,1.3,0x767e88);O(.28,.28,.28,-.8,.55,1.45,0x8b939c);O(.26,.26,.26,-1.05,.95,1.35,0x8b939c)}
+ else{O(.28,.28,.9,-1.2,.65,1.2,0x6a4428);O(.34,.34,.22,-1.2,.65,2.05,STEEL)}
+ B(.1,1.3,.1,0,3.3,-.2,0x444444);B(.7,.45,.06,.4,3.65,-.2,c);return p;
 }
 function slotPos(P,i){
  const d=i<5?9:14,l=(i%5-2)*4.2,c=Math.cos(P.a),s=Math.sin(P.a);
@@ -1241,7 +1286,7 @@ function build(P,kind,px,pz){
  }
  if(free&&placeErr(P,px,pz,kind)){P.gold+=cost(P,kind);return false}
  const i=P.slots.indexOf(null),[x,z]=free?[px,pz]:slotPos(P,i);
- const b=add({kind:'build',code:'b'+P.race+kind,type:kind,o:P.id,x,z,slot:i,hp:TOWERS[kind]?.hp??600,max:TOWERS[kind]?.hp??600,dmg:TOWERS[kind]?.dmg??0,range:TOWERS[kind]?.range??0,cd:TOWERS[kind]?.cd??1.1,lv:0,r:1.6,bounty:30,sp:2});
+ const b=add({kind:'build',code:codeOf(P.race,kind),type:kind,o:P.id,x,z,slot:i,hp:TOWERS[kind]?.hp??600,max:TOWERS[kind]?.hp??600,dmg:TOWERS[kind]?.dmg??0,range:TOWERS[kind]?.range??0,cd:TOWERS[kind]?.cd??1.1,lv:0,r:1.6,bounty:30,sp:2});
  b.m.rotation.y=Math.atan2(-P.x,-P.z);P.slots[i]=b;if(kind===4)P.inc+=3;
  addFx(x,z,3,COL[P.id]);return true;
 }
@@ -1291,6 +1336,12 @@ function checkEnd(){
  if(!G||G.over)return;
  if(G.surv){if(!G.players[ME].alive)survivalEnd();return}
  const left=G.players.filter(p=>p.alive),P=G.players[ME],teams=new Set(left.map(p=>T(p.id)));
+ if(camp){
+  if(!P.alive){G.over=true;finish('Magʻlubiyat',camp+'-bosqich oʻtilmadi. Yana urinib koʻring!',false)}
+  else if(left.length===1){G.over=true;const fresh=camp>campDone();if(fresh){store('camp',camp);stars+=3;store('stars',stars)}
+   finish('Gʻalaba! 🏆',camp===CAMPAIGN.length?'Kampaniya tugadi. Siz Olti Qalʼa hukmdorisiz!':camp+'-bosqich oʻtildi!'+(fresh?' Bosqich mukofoti +3 ⭐.':''),false)}
+  return;
+ }
  if(teams.size<=1){
   G.over=true;const w=left[0],mine=w&&T(w.id)===T(ME);
   finish(mine?'Gʻalaba! 🏆':'Oʻyin tugadi',!w?'Durang.':mine?(teamSize>1?'Jamoangiz gʻalaba qozondi!':'Barcha qalʼalar quladi. Siz chempionsiz!'):(teamSize>1?left.map(p=>NAMES[p.id]).join(', ')+' jamoasi gʻolib.':NAMES[w.id]+' gʻolib boʻldi.'),false);
@@ -1325,6 +1376,7 @@ function bot(P){
  const h=P.hero,n=P.slots.filter(Boolean).length,count=t=>P.slots.filter(b=>b&&b.type===t).length;
  let want=count(0)<2?0:count(4)<1?4:count(1)<2?1:count(2)<2?2:count(3)<2?3:Math.random()<.5?2:1;
  if(n>=SLOTS)want=5;
+ if(G.t>(camp>0&&camp<4?600:240)&&P.gold>=PRICE[12]&&!P.slots.some(b=>b&&isWorks(b.type))&&build(P,12+P.id%2))return;
  if(miners(P).length<4&&Math.random()<.35)build(P,6);
  else if(Math.random()<.12){const i=Math.floor(Math.random()*6);buy(P,i)}else build(P,want);
  if(n>=SLOTS&&P.up>=5)ITEMS.some((_,i)=>buy(P,i));
@@ -1345,7 +1397,7 @@ function heroDest(P){
 }
 function step(e,x,z,dt){
  const dx=x-e.x,dz=z-e.z,d=Math.hypot(dx,dz);if(d<.2)return;
- const s=Math.min(d,e.spd*(e.slow>0?.45:1)*(e.haste>0?1.5:1)*dt);e.x+=dx/d*s;e.z+=dz/d*s;e.m.rotation.order='YXZ';e.m.rotation.y=Math.atan2(dx,dz);
+ const s=Math.min(d,e.spd*(wx()===1?.88:1)*(e.slow>0?.45:1)*(e.haste>0?1.5:1)*dt);e.x+=dx/d*s;e.z+=dz/d*s;e.m.rotation.order='YXZ';e.m.rotation.y=Math.atan2(dx,dz);
 }
 function update(dt){
  G.t+=dt;
@@ -1362,6 +1414,7 @@ function update(dt){
   }
   if(!P.human&&(P.think-=dt)<0){P.think=botLv(P)[1];bot(P)}
   for(const b of P.slots){
+   if(b&&isWorks(b.type)){if((b.sp-=dt)<=0)b.sp=spawnSiege(P,b);continue}
    if(!b||b.type>2)continue;
    if((b.sp-=dt)<=0){
     let n=0;for(const e of G.ents)if(e.o===P.id&&e.kind==='unit'&&!isBoss(e.code)&&!e.gone)n++;
@@ -1389,15 +1442,17 @@ function update(dt){
   const P=G.players[e.o],moving=e.kind==='unit'||e.kind==='hero';
   if(e.kind==='miner'){mine(e,P,dt);continue}
   if(!e.range)continue;
-  if((e.think-=dt)<=0||(e.foe&&(e.foe.gone||e.foe.hp<=0))){e.think=.35;e.foe=near(e,moving?Math.max(10,e.range+1):e.range)}
+  if((e.think-=dt)<=0||(e.foe&&(e.foe.gone||e.foe.hp<=0))){e.think=.35;const look=moving?Math.max(10,e.range+1):e.range;e.foe=isSiege(e.code)?near(e,Math.max(look,22),isFort)||(e.code==='s0'?near(e,look):null):near(e,look)}
   let t=e.foe,d=t?Math.hypot(t.x-e.x,t.z-e.z)-t.r:1e9;
-  let go=e.kind==='unit'&&P?P.rally:null;
+  let go=e.kind==='unit'&&P?P.rally:null;if(go&&P.split&&e.id%2)go=null;
+  const atk=!!go;
   if(e.kind==='unit'&&P&&P.human&&!go){const home=front(P,18),threat=near(P.castle,32);go=threat?{x:threat.x,z:threat.z}:home}
   if(go&&t&&d>e.range&&dist(t,go)>22)t=null;
-  if(!t&&go&&e.kind==='unit'&&P&&P.rally&&dist(e,go)<24){t=e.foe=near(e,48,f=>Math.hypot(f.x-go.x,f.z-go.z)<22);if(t)d=Math.hypot(t.x-e.x,t.z-e.z)-t.r}
+  if(!t&&atk&&dist(e,go)<24&&!isSiege(e.code)){t=e.foe=near(e,48,f=>Math.hypot(f.x-go.x,f.z-go.z)<22);if(t)d=Math.hypot(t.x-e.x,t.z-e.z)-t.r}
   // player order overrides auto-attack for the hero until arrival
   const ordered=e.kind==='hero'&&e.dest;
-  if(t&&d<=e.range&&!ordered){
+  const reach=e.range>3&&wx()===2?e.range*.65:e.range;
+  if(t&&d<=reach&&!ordered){
    if(e.acd<=0){
     e.acd=e.cd*(e.rage>0?.5:1);e.hit=.18;
     if(e.range<=3)burst((e.x+t.x)/2,(e.z+t.z)/2,0xfff0a0,1,.6);
@@ -1405,6 +1460,9 @@ function update(dt){
     if(e.range>3)shot(e,t,COL[e.o]);
     e.m.rotation.order='YXZ';e.m.rotation.y=Math.atan2(t.x-e.x,t.z-e.z);
     if(t.kind==='castle'&&e.kind!=='castle'&&!isBoss(e.code))dmg*=2;
+    if(isSiege(e.code)&&isFort(t))dmg*=2;
+    if(G.night&&P&&P.race===3&&e.kind==='unit')dmg*=1.2;
+    if(wx()===1&&e.kind==='build'&&e.type===7)dmg*=.7;
     if(e.kind==='unit'&&P&&P.dragon>0)dmg*=1.35;
     hurt(t,dmg,e);if(isBoss(e.code))bossHit(e,t);if(e.kind==='build'&&e.type>=7)towerHit(e,t);
    }
@@ -1505,7 +1563,7 @@ function renderTray(){
  if(!G)return;const P=G.players[ME];
  const card=(id,name,price,info)=>`<button data-i="${id}"><b>${name}</b><br><em>${price}</em><small>${info}</small></button>`;
  $('tray').innerHTML=tab==='b'
-  ?card(6,'⛏️ Konchi',100,'ruda tashiydi, maks '+MINERS)+RACES[P.race].u.map((u,i)=>card(i,u[0],u[1],['yaqin jang','otuvchi','pahlavon'][i]+', har '+u[2]+' s')).join('')+card(3,'Minora',180,'himoya qiladi')+card(7,'🔥 Olov minorasi',260,'guruhga zarba')+card(8,'❄️ Muz minorasi',220,'sekinlatadi')+card(9,'⚡ Chaqmoq',300,'4 nishonga')+card(10,'🧱 Devor',40,'yoʻlni toʻsadi')+card(11,'🚪 Darvoza',90,'mustahkam')+card(4,'Oltin koni',120,'daromad +3/s')+card(5,'Qalʼa ⬆',cost(P,5),'askarlar +12%')
+  ?card(6,'⛏️ Konchi',100,'ruda tashiydi, maks '+MINERS)+RACES[P.race].u.map((u,i)=>card(i,u[0],u[1],['yaqin jang','otuvchi','pahlavon'][i]+', har '+u[2]+' s')).join('')+card(3,'Minora',180,'himoya qiladi')+card(7,'🔥 Olov minorasi',260,'guruhga zarba')+card(8,'❄️ Muz minorasi',220,'sekinlatadi')+card(9,'⚡ Chaqmoq',300,'4 nishonga')+card(12,'🎯 Katapulta',350,'qalʼani uzoqdan buzadi')+card(13,'🪵 Taran',300,'darvoza va qalʼa buzadi')+card(10,'🧱 Devor',40,'yoʻlni toʻsadi')+card(11,'🚪 Darvoza',90,'mustahkam')+card(4,'Oltin koni',120,'daromad +3/s')+card(5,'Qalʼa ⬆',cost(P,5),'askarlar +12%')
   :ITEMS.map((t,i)=>card(i,t[0],P.items[i]?'Olingan':t[1],t[2])).join('');
  if(placing!==null)$('tray').querySelector?.(`[data-i="${placing}"]`)?.classList.add('placing');
  hud();
@@ -1520,7 +1578,7 @@ function hud(){
  $('gold').textContent=Math.floor(P.gold);$('inc').textContent='+'+P.inc+'/s';
  $('hero').textContent=!P.alive?'☠️':h.dead>0?'⏳ '+Math.ceil(h.dead):`${HEROES[P.h].i} ${h.lvl}-dar. ❤️ ${Math.ceil(h.hp)}`;
  const s=Math.floor(G.t);$('time').textContent=(s>=780?'🔥 ':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
- const b=BOSS_EVERY-s%BOSS_EVERY;$('time').textContent+=' · 👹 '+Math.floor(b/60)+':'+String(b%60).padStart(2,'0')+(isNight(G.t)?' 🌙':' ☀️')+(P.dragon>0?' 🐉'+Math.ceil(P.dragon):'');
+ const b=BOSS_EVERY-s%BOSS_EVERY;$('time').textContent+=' · 👹 '+Math.floor(b/60)+':'+String(b%60).padStart(2,'0')+(isNight(G.t)?' 🌙':' ☀️')+['',' 🌧️',' 🌫️'][wx()]+(P.dragon>0?' 🐉'+Math.ceil(P.dragon):'');
  if(G.surv)$('time').textContent='🛡️ '+G.wave+'-toʻlqin · '+Math.max(0,Math.ceil(G.waveT))+' s';
  [...$('chips').children].forEach((b,i)=>{
   const p=G.players[i],w=p.alive?Math.max(0,p.castle.hp/p.castle.max*100):0;
@@ -1545,12 +1603,13 @@ async function immerse(){try{await document.documentElement.requestFullscreen()}
 $('full').onclick=immerse;
 const musicLabel=()=>$('music').textContent='🎵 '+(music?'ha':'yoʻq');
 $('music').onclick=()=>{music=!music;store('music',music?1:0);musicLabel()};musicLabel();
+$('camp').onclick=()=>{leave();survival=false;camp=Math.min(campDone()+1,CAMPAIGN.length);$('menu').hidden=true;paused=false;newGame()};
 $('surv').onclick=()=>{leave();survival=true;$('menu').hidden=true;paused=false;newGame();say('Qalʼangizni himoya qiling! Binolar quring.')};
 $('start').onclick=()=>{survival=false;leave();$('menu').hidden=true;paused=false;newGame();if(!store('tut'))tutShow(0)};
 $('online').onclick=()=>{survival=false;mode='lobby';$('menu').hidden=true;$('lobby').hidden=false;lobbyMe();onRoom()};
 $('host').onclick=()=>hostStart();
 $('change').onclick=()=>{$('lobby').hidden=true;$('menu').hidden=false;leave()};
-$('again').onclick=()=>{$('end').hidden=true;$('menu').hidden=false;G.ended=G.over=true;leave()};
+$('again').onclick=()=>{$('end').hidden=true;$('menu').hidden=false;G.ended=G.over=true;leave();renderShop()};
 $('watch').onclick=()=>{$('end').hidden=true;G.ended=false;G.watch=true};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.t)return;$('cmds').hidden=true;if(aiming)setAim(false);stopPlacing();const same=tab===b.dataset.t;tab=b.dataset.t;$('tray').hidden=same&&!$('tray').hidden;[...$('tabs').children].forEach(c=>c.classList.toggle('sel',c===b&&!$('tray').hidden));renderTray()};
 $('tray').onclick=e=>{const b=e.target.closest('button');if(!b||!G)return;if(aiming)setAim(false);
@@ -1562,7 +1621,8 @@ $('pickUp').onclick=()=>{if(picked!=null&&cmd('u',picked))sfx('build');showPick(
 $('pickSell').onclick=()=>{if(picked!=null&&cmd('x',picked))sfx('build');picked=null;showPick()};
 $('pickX').onclick=()=>{picked=null;showPick()};
 $('army').onclick=()=>{if(!G||G.ended||!G.players[ME].alive)return;if(aiming){setAim(false);return}stopPlacing();picked=null;$('pick').hidden=true;$('cmds').hidden=!$('cmds').hidden};
-$('doAtk').onclick=()=>{if(!G||G.ended||!G.players[ME].alive)return;setAim(true)};
+$('doAtk').onclick=()=>{if(!G||G.ended||!G.players[ME].alive)return;aimHalf=false;setAim(true)};
+$('doHalf').onclick=()=>{if(!G||G.ended||!G.players[ME].alive)return;aimHalf=true;setAim(true)};
 $('doDef').onclick=()=>{$('cmds').hidden=true;if(!G||G.ended||!G.players[ME].alive)return;
  if(cmd('d')){G.players[ME].rally=null;sfx('horn')}note('🛡️ Qoʻshin bazani himoya qilishga qaytdi!',4)};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊'};
