@@ -74,11 +74,16 @@ button:disabled{opacity:.45}
 #util button{min-height:38px}
 #util .on{border-color:var(--gold)}
 @media (orientation:landscape) and (max-height:560px){
- #bot{left:auto;width:min(360px,44%)}
- #top{right:auto;width:min(420px,48%)}
+ #bot{left:auto;width:min(340px,43%)}
+ #top{right:auto;width:min(470px,54%)}
  #map{width:96px;height:96px;align-self:flex-start}
  #acts button{height:44px}#acts b{font-size:15px}
  #tray button{min-height:52px}#tray small{display:none}
+}
+@media (orientation:landscape) and (max-width:720px){
+ #bot{width:46%} #top{width:min(470px,52%)}
+ #util{grid-template-columns:repeat(3,1fr)}#util button{min-height:32px}
+ #stat{font-size:12px;padding:5px 7px;white-space:nowrap}
 }
 /* ---------- main menu ---------- */
 #menu{padding:0;gap:0;justify-content:flex-start;align-items:stretch;overflow:hidden;background:linear-gradient(#101a3a,#1a2a48 45%,#101b2c)}
@@ -135,6 +140,14 @@ button:disabled{opacity:.45}
 #mfoot div button{min-height:42px;font-weight:700}
 #mfoot p{margin:0;font-size:11px;max-width:380px}
 @media (max-height:620px){#hdr{height:96px}#hdr h1{margin-top:8px;font-size:30px}#mtabs i{display:none}#menu #start{min-height:42px}#onnote{display:none}}
+@media (orientation:landscape) and (max-height:560px){
+ #hdr{height:46px}#hdr h1{margin-top:6px;font-size:26px}#hdr p,#hdr svg{display:none}
+ #mtabs button{padding:5px 2px}
+ #mfoot{flex-direction:row;justify-content:center;padding:6px 14px 8px}
+ #menu #start{width:auto;flex:1;max-width:300px;min-height:44px;font-size:19px}
+ #mfoot div{width:auto;flex:1.2;max-width:360px}
+ #onnote{display:none}
+}
 </style>
 <div id="game">
 <canvas id="bars"></canvas>
@@ -1913,8 +1926,9 @@ function joyEnd(){const was=joyDir;joyDir=null;$('joy').firstElementChild.style.
 $('joy').onpointerdown=e=>{e.preventDefault();e.stopPropagation();$('joy').setPointerCapture?.(e.pointerId);joyMove(e);joyT=0;follow=true};
 $('joy').onpointermove=e=>{if(e.buttons||e.pointerType==='touch')joyMove(e)};
 $('joy').onpointerup=$('joy').onpointercancel=joyEnd;
+const sideways=()=>window.innerWidth>window.innerHeight&&window.innerHeight<=560;
 function joyTick(dt){
- if(G&&$('menu').hidden&&joyOn){const h=$('bot').offsetHeight;if(h)$('joy').style.bottom=(h+14)+'px'}
+ if(G&&$('menu').hidden&&joyOn){const h=$('bot').offsetHeight;if(h)$('joy').style.bottom=(sideways()?14:h+14)+'px'}
  if(!joyDir||!G||G.ended||(joyT-=dt)>0)return;joyT=.12;const P=G.players[ME];if(P.auto){cmd('a');P.auto=false}follow=true;
  cmd('m',P.hero.x+joyDir.x*9,P.hero.z+joyDir.z*9);
 }
@@ -1996,7 +2010,7 @@ const up=e=>{
 };
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{zoom=Math.min(220,Math.max(24,zoom+e.deltaY*.05))});
-function resize(){const w=$('game').clientWidth,h=$('game').clientHeight;renderer.setSize(w,h);const d=Math.min(window.devicePixelRatio||1,2),b=$('bars');b.width=w*d;b.height=h*d;b.getContext('2d').setTransform(d,0,0,d,0,0);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){const w=$('game').clientWidth,h=$('game').clientHeight;renderer.setSize(w,h);const d=Math.min(window.devicePixelRatio||1,2),b=$('bars');b.width=w*d;b.height=h*d;b.getContext('2d').setTransform(d,0,0,d,0,0);camera.aspect=w/h;if(sideways())camera.setViewOffset(w,h,(w<=720?w*.46:Math.min(340,w*.43))/2,0,w,h);else camera.clearViewOffset();camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();renderRaces();gfxLabel();
 
 let last=0,uiT=0,spin=0,slowT=0,tier=0;
@@ -2033,7 +2047,7 @@ function frame(now){
   if(k>=1){scene.remove(f.m);if(!f.bit){f.m.material.dispose();if(!f.shot)f.m.geometry.dispose()}fx.splice(i,1)}
  }
  if(!G){spin+=dt*.15;camera.position.set(Math.sin(spin)*390,290,Math.cos(spin)*390);camera.lookAt(0,0,0)}
- else{camera.position.set(cx,zoom,cz+zoom*.66);camera.lookAt(cx,0,cz)}
+ else{const k=sideways()?.72:1;camera.position.set(cx,zoom*k,cz+zoom*.66*k);camera.lookAt(cx,0,cz)}
  weather(dt);fall(dt);for(let i=nums.length-1;i>=0;i--)if((nums[i].t+=dt)>.9)nums.splice(i,1);
  flagMark();sky(dt);sunFollow();scene.fog.near=G?zoom*2.2:600;scene.fog.far=G?zoom*2.2+240:1300;
  renderer.render(scene,camera);
