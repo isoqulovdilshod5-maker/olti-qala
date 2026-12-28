@@ -239,6 +239,16 @@ button:disabled{opacity:.45}
 #rkgift{width:100%;max-width:320px;font-size:12px;line-height:1.7;background:#0b1326cc;border:1px solid #ffd45c55;border-radius:14px;padding:8px 12px}
 #avs button:disabled{opacity:.4}
 @media (orientation:landscape) and (max-height:560px){#emo{top:92px}#emo button{width:34px;height:34px;font-size:18px}#avs{grid-template-columns:repeat(11,1fr);max-width:560px}#rkgift{display:flex;gap:10px;max-width:none;width:auto;font-size:11px;padding:4px 10px}#rkgift b{display:none}}
+#rkbadge svg{filter:drop-shadow(0 4px 8px #000a)}
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}.ladder figure{margin:0;font-size:10px;line-height:1.35;border-radius:10px;padding:2px}
+.ladder .now{background:#ffd45c22;outline:1px solid var(--gold)}.ladder .off svg{opacity:.45}
+#board{width:100%;max-width:320px;font-size:13px;background:#0b1326cc;border:1px solid #ffd45c55;border-radius:14px;padding:8px}
+#board .row2{display:flex;align-items:center;gap:6px;text-align:left;padding:2px 4px;border-radius:8px}#board .row2 i{width:18px;font-style:normal;color:var(--dim)}
+#board .row2 span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#board em{font-style:normal;font-size:11px;color:var(--dim)}
+#board .mine{background:#ffd45c22}#board small{color:var(--dim);font-size:11px}
+#rankov #rkgift{display:block;max-width:320px;width:100%}#rankov #rkgift b{display:block}
+#len{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}#hats{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+@media (orientation:landscape) and (max-height:560px){#rkbadge svg{width:64px;height:64px}.ladder{grid-template-columns:repeat(8,1fr)}#rankov #rkgift,#board{max-width:600px}}
 </style>
 <div id="game">
 <canvas id="bars"></canvas>
@@ -287,17 +297,21 @@ button:disabled{opacity:.45}
    <h2>Kampaniya</h2><button id="camp"></button>
    <h2>Xarita</h2><div id="maps" class="pick"></div>
    <h2>Rejim</h2><div id="teams"></div>
+   <h2>Jang davomiyligi</h2><div id="len" class="pick"></div>
    <h2>Botlar kuchi</h2><div id="levels" class="pick"></div>
    <div id="quests"></div>
    <div id="rank" class="card"></div>
    <input id="pname" maxlength="14" placeholder="Ismingizni yozing" aria-label="Ism">
    <div id="career" class="card"></div>
    <div id="records" class="card"></div>
+   <div id="achv" class="card"></div>
+   <div id="hist" class="card"></div>
   </section>
   <section hidden>
    <h2>Qahramon</h2><div id="heroes"></div>
    <p id="skills"></p>
    <h2>Hayvon yordamchi</h2><div id="pets" class="pick"></div>
+   <h2>Bosh kiyim</h2><div id="hats" class="pick"></div>
    <h2>Qoʻshin</h2><div id="races"></div>
    <h2 id="starline"></h2><div id="skins" class="pick"></div>
   </section>
@@ -321,8 +335,9 @@ button:disabled{opacity:.45}
 </div>
 <div class="ov" id="rankov" hidden>
  <h1>🏆 Reytingli jang</h1>
- <p id="rkinfo"></p><div id="rkbar"><i></i></div>
+ <div id="rkbadge"></div><p id="rkinfo"></p><div id="rkbar"><i></i></div>
  <div id="rkgift"></div>
+ <div id="board"></div>
  <p>Har kim oʻzi uchun, 6 ta qalʼa. 1-oʻrin +30, 2-oʻrin +18, 3-oʻrin +8.</p>
  <button class="big" id="rkplay">⚔️ Jang boshlash</button>
  <button id="rkfriend">👥 Doʻst chaqirish</button>
@@ -355,7 +370,7 @@ button:disabled{opacity:.45}
 const $=id=>document.getElementById(id);
 /* ---------- English: translate what is on screen ---------- */
 let lang='uz';try{lang=localStorage.getItem('olti_lang')==='en'?'en':'uz'}catch(e){}
-const DICT=[["Kayfiyat","Emote"],["Mavsum mukofotlari","Season rewards"],["Reytingli jang","Ranked battle"],["Reyting","Ranked"],["Jang boshlash","Start battle"],["Doʻst chaqirish","Invite a friend"],["Har kim oʻzi uchun, 6 ta qalʼa. 1-oʻrin +30, 2-oʻrin +18, 3-oʻrin +8.","Everyone for themselves, 6 castles. 1st +30, 2nd +18, 3rd +8."],["Oʻyinchilar qidirilmoqda…","Searching for players…"],["Ismingiz va belgingiz reytingda hamda onlayn oʻyinda koʻrinadi.","Your name and icon show in the ranking and in online games."],["Ismingizni yozing","Type your name"],["Profil oching","Create your profile"],["Profil","Profile"],["Tayyor","Done"],["Qaysi qalʼaga? Dushman qalʼasini bosing","Which castle? Tap an enemy castle"],["Dushman qalʼasining ustiga bosing (bekor qilish: tugmani yana bosing)","Tap on an enemy castle (press the button again to cancel)"],["Urush","Fight"],["🛟 Qutqaruv","🛟 Rescue"],["🎯 Kamera","🎯 Camera"],["Avto","Auto"],["🏰 Uyim","🏰 Home"],["Binolar","Buildings"],["Doʻkon","Shop"],["⚔️ Hujum","⚔️ Attack"],["Olti Qalʼa","Six Castles"],["Qoʻshin qur · Qahramoningni boshqar · Oxirgi qalʼa boʻl","Build an army · Command your hero · Be the last castle"],["Jang","Battle"],["Qahramon","Hero"],["Kuch","Power"],["Sozlama","Settings"],["Kampaniya","Campaign"],["Xarita","Map"],["Rejim","Mode"],["Botlar kuchi","Bot strength"],["Hayvon yordamchi","Pet companion"],["Qoʻshin","Army"],["Yulduz jang oxirida va kunlik vazifalar uchun beriladi.","You earn stars at the end of battles and from daily quests."],["Grafika","Graphics"],["🎵 Musiqa","🎵 Music"],["⛶ Toʻliq ekran","⛶ Full screen"],["❓ Qoʻllanma","❓ Guide"],["Yerga bosing: qahramon yuradi. Suring: kamera. Ikki barmoq: yaqinlashtirish. ⚔️ Hujum: tugmani, keyin dushman qalʼasini bosing. 🛡️ Himoya: qaytaradi. ✂️ ½: qoʻshinning yarmi hujumga. Yomgʻir va tuman jangga taʼsir qiladi. Yuqoridagi rangli tugma: qalʼani koʻrish. 4-skill 6-darajada ochiladi.","Tap the ground: the hero walks. Drag: camera. Two fingers: zoom. ⚔️ Attack: tap the button, then an enemy castle. 🛡️ Defend: calls them back. ✂️ ½: half the army attacks. Rain and fog affect the battle. Coloured button at the top: look at a castle. The 4th skill unlocks at level 6."],["⚔️ JANGGA!","⚔️ TO BATTLE!"],["🛡️ Omon qol","🛡️ Survival"],["🌐 Onlayn","🌐 Online"],["Onlayn tekshirilmoqda…","Checking online…"],["Lobbi","Lobby"],["Oʻyinni boshlash (mezbon)","Start game (host)"],["Hamma shu ekranga kirgach, bitta kishi boshlaydi. Mezbon oʻyin davomida ekranni yoqiq va sahifani ochiq tutishi kerak.","Once everyone is here, one person starts. The host must keep the screen on and the page open."],["Orqaga","Back"],["Pauza","Pause"],["Davom etish","Resume"],["Bosh menyu","Main menu"],["Keyingi","Next"],["Oʻtkazib yuborish","Skip"],["Yana oʻynash","Play again"],["Tomosha qilish","Watch"],["Koʻk","Blue"],["Qizil","Red"],["Yashil","Green"],["Sariq","Yellow"],["Binafsha","Purple"],["Feruza","Cyan"],["Insonlar","Humans"],["Muvozanatli","Balanced"],["Qilichboz","Swordsman"],["Kamonchi","Archer"],["Ritsar","Knight"],["Orklar","Orcs"],["Kuchli yaqin jang","Strong melee"],["Zoʻravon","Brute"],["Nayzaboz","Spearman"],["Ogr","Ogre"],["Elflar","Elves"],["Uzoqdan otadi","Ranged"],["Qoʻriqchi","Warden"],["Mergan","Marksman"],["Daraxtbon","Treant"],["Oʻliklar","Undead"],["Arzon va koʻp","Cheap and many"],["Skelet","Skeleton"],["Ruh","Ghost"],["Suyak devi","Bone giant"],["⚔️ Qilich","⚔️ Sword"],["Qahramon zarbasi +35","Hero damage +35"],["🛡️ Zirh","🛡️ Armour"],["Qahramon joni +500","Hero health +500"],["👢 Etik","👢 Boots"],["Qahramon tezligi +2.5","Hero speed +2.5"],["💍 Oltin uzuk","💍 Gold ring"],["Daromad +4/s","Income +4/s"],["📯 Urush karnayi","📯 War horn"],["Askarlar zarbasi +20%","Army damage +20%"],["🔮 Sehr tayogʻi","🔮 Magic staff"],["Skillar kuchi +60%","Skill power +60%"],["Oson","Easy"],["Oʻrta","Normal"],["Qiyin","Hard"],["Oddiy","Plain"],["Oltin","Gold"],["Muz","Ice"],["Olov","Fire"],["Soya","Shadow"],["Zumrad","Emerald"],["Yoqut","Ruby"],["Shohona","Royal"],["Birinchi jang","First battle"],["Chegara","The border"],["Ikki dushman","Two enemies"],["Choʻl lashkari","Desert host"],["Muz darasi","Ice gorge"],["Uch ittifoqchi","Three allies"],["Temir devor","Iron wall"],["Vulqon etagi","Foot of the volcano"],["Toʻrt lashkar","Four armies"],["Soʻnggi qalʼa","The last castle"],["Polvon Boss","Titan Boss"],["Olov Boss","Fire Boss"],["Muz Boss","Ice Boss"],["🌧️ Yomgʻir: hamma sekinlashdi, olov minorasi kuchsiz","🌧️ Rain: everyone slows, fire towers weaken"],["🌫️ Tuman: oʻq va sehr yaqinroqdan otiladi","🌫️ Fog: arrows and magic reach less far"],["40 ta dushman askarini yoʻq qiling","Destroy 40 enemy soldiers"],["3 ta qahramonni yiqiting","Defeat 3 heroes"],["3000 oltin yigʻing","Collect 3000 gold"],["Bitta bossni yengib oling","Beat one boss"],["Ajdarni yengingiz","Beat the dragon"],["1 marta gʻalaba qozoning","Win once"],["3 ta jang oʻynang","Play 3 battles"],["150 ta askarni yoʻq qiling","Destroy 150 soldiers"],["📜 Bugungi vazifalar","📜 Today's quests"],["❤️ Jon","❤️ Health"],["⚔️ Zarba","⚔️ Damage"],["👢 Tezlik","👢 Speed"],["💰 Boshlangʻich oltin","💰 Starting gold"],["🐺 Boʻrilar galasi","🐺 Wolf pack"],["💀 Skeletlar qoʻshini","💀 Skeleton army"],["👹 Ork bosqini","👹 Orc raid"],["🪨 Tosh golemlar","🪨 Stone golems"],["🏹 Elf mergangohi","🏹 Elf marksmen"],["🐻 Ayiqlar hujumi","🐻 Bear attack"],["👻 Arvohlar va suyak devlari","👻 Ghosts and bone giants"],["⚔️ Ritsarlar","⚔️ Knights"],["🌳 Ogrlar va daraxtbonlar","🌳 Ogres and treants"],["🐉 Ajdarlar","🐉 Dragons"],["toʻlqin:","wave:"],["Omon qolish tugadi","Survival over"],["Siz","You"],["ta toʻlqinga bardosh berdingiz.","waves survived."],["🏆 Yangi rekord!","🏆 New record!"],["Rekord:","Record:"],["Kuchaytirish (botlarga qarshi). Sarflash uchun: ⭐","Upgrades (against bots). To spend: ⭐"],["rekord","record"],["Bu yer xaritadan tashqarida","That is off the map"],["Suv ustiga qurib boʻlmaydi","You cannot build on water"],["Qalʼaga juda yaqin","Too close to the castle"],["Dushman qalʼasiga juda yaqin","Too close to an enemy castle"],["Boshqa binoga juda yaqin","Too close to another building"],["Monsterlar uyasiga qurib boʻlmaydi","You cannot build on a monster lair"],["Boshqa joyni bosing.","Tap another spot."],["🧱 Yana joy bosing (tugatish: tugmani yana bosing)","🧱 Tap another spot (press the button again to finish)"],["✅ Qurildi","✅ Built"],["Katapulta","Catapult"],["Taran","Ram"],["Grifon","Griffin"],["Ajdarcha","Drake"],["ustaxonasi","workshop"],["uyasi","nest"],["uyi","house"],["Minora","Tower"],["🔥 Olov minorasi","🔥 Fire tower"],["❄️ Muz minorasi","❄️ Ice tower"],["⚡ Chaqmoq minorasi","⚡ Lightning tower"],["Oltin koni","Gold mine"],["Devor","Wall"],["Darvoza","Gate"],["Toʻliq","Max"],["Sotilmaydi","Cannot sell"],["Sotish","Sell"],["✖ Bekor qilish","✖ Cancel"],["👇 Endi dushman qalʼasini yoki joyni bosing","👇 Now tap an enemy castle or a spot"],["⚠️ Qoʻshin yoʻq: avval askar chiqaradigan bino quring","⚠️ No army: build a house that trains soldiers first"],["✂️ Yarmi hujumga, yarmi bazani qoʻriqlaydi!","✂️ Half attack, half guard the base!"],["qalʼasiga hujumga ketdi!","marching on the castle!"],["askar bayroqqa ketdi!","soldiers heading to the flag!"],["🌳 Yashil vodiy","🌳 Green valley"],["❄️ Qishki togʻ","❄️ Winter mountain"],["🏜️ Choʻl","🏜️ Desert"],["🌋 Tungi vulqon","🌋 Night volcano"],["🌊 Dengiz va koʻpriklar","🌊 Sea and bridges"],["Temir","Iron"],["Kristall","Crystal"],["Olma","Apple"],["Jon tiklandi","Health restored"],["Alpomish","Alpomish"],["Bardoshli jangchi","Tough warrior"],["🔨 Zarba","🔨 Smash"],["🛡️ Qalqon","🛡️ Shield"],["📣 Hayqiriq","📣 War cry"],["⛰️ Polvon kuchi","⛰️ Titan strength"],["Uzoqdan otuvchi","Ranged shooter"],["🌧️ Oʻq yomgʻiri","🌧️ Arrow rain"],["💨 Sakrash","💨 Leap"],["☠️ Zaharli oʻq","☠️ Poison arrow"],["🦅 Burgut oʻqi","🦅 Eagle shot"],["Olov sehrgari","Fire mage"],["☄️ Olov shari","☄️ Fireball"],["⭕ Olov halqasi","⭕ Ring of fire"],["✨ Koʻchish","✨ Blink"],["🌋 Osmon olovi","🌋 Sky fire"],["Muz bilan toʻxtatadi","Freezes enemies"],["🧊 Muz nayzasi","🧊 Ice lance"],["🌬️ Ayoz","🌬️ Frost"],["💠 Muz zirhi","💠 Ice armour"],["🌨️ Boʻron","🌨️ Blizzard"],["Lochin","Lochin"],["Davolovchi tabib","Healer"],["💚 Shifo","💚 Heal"],["⚡ Chaqmoq","⚡ Lightning"],["🫧 Himoya","🫧 Ward"],["🌟 Hayot nuri","🌟 Light of life"],["Boʻrilar sardori","Wolf chief"],["🐺 Boʻrilar","🐺 Wolves"],["🦷 Tishlash","🦷 Bite"],["🏃 Ov shiddati","🏃 Hunting frenzy"],["🐻 Ayiq","🐻 Bear"],["Gʻirotli bahodir","Rider of Ghirot"],["⚔️ Qilich aylanasi","⚔️ Sword spin"],["🐎 Gʻirot sakrashi","🐎 Ghirot's leap"],["📣 Chorlov","📣 Rally"],["🌪️ Gʻirot boʻroni","🌪️ Ghirot's storm"],["Yoʻq","None"],["🐺 Boʻri","🐺 Wolf"],["yaqin jang","melee"],["🦅 Burgut","🦅 Eagle"],["uzoqdan uradi","ranged"],["🐲 Ajdarcha","🐲 Drake"],["kuchli olov","strong fire"],["👹 Markazda","👹 In the centre"],["paydo boʻldi!","has appeared!"],["chiqib ketdi, oʻrniga bot","left, a bot takes over"],["Mezbon boʻlishga ruxsat yoʻq (Contributor kerak)","Not allowed to host"],["Aloqa uzildi","Connection lost"],["Mezbondan maʼlumot kelmayapti.","No data from the host."],["Ulanmoqda…","Connecting…"],["Lobbida","In the lobby:"],["kishi. Boʻsh","players. Bots fill"],["joyni botlar egallaydi.","empty seats."],["Bu nusxada faqat botlarga qarshi oʻynaladi.","This copy is against bots only."],["Doʻstlarni sahifaning Share menyusidan taklif qiling.","Invite friends from the page's Share menu."],["Barcha dushman qalʼalarini buzing!","Destroy all enemy castles!"],["Qahramon va qalʼangiz tayyor. Bino quring!","Your hero and castle are ready. Build!"],["ajdarni yengdi: askarlari 60 s kuchli!","beat the dragon: army is stronger for 60 s!"],["qalʼasi tomonida!","castle side!"],["🗡️ Olov qilichi","🗡️ Flame sword"],["zarba +60","damage +60"],["🛡️ Ajdar zirhi","🛡️ Dragon armour"],["jon +800","health +800"],["👟 Shamol etigi","👟 Wind boots"],["tezlik +3","speed +3"],["👑 Shoh toji","👑 King's crown"],["daromad +6/s","income +6/s"],["🏹 Burgut koʻzi","🏹 Eagle eye"],["otish masofasi +3","range +3"],["🎁 Sandiq tushdi! Qahramon yaqinlashsin","🎁 A chest dropped! Walk your hero to it"],["qalʼasi quladi!","castle has fallen!"],["Magʻlubiyat","Defeat"],["bosqich oʻtilmadi. Yana urinib koʻring!","level not passed. Try again!"],["Gʻalaba! 🏆","Victory! 🏆"],["Kampaniya tugadi. Siz Olti Qalʼa hukmdorisiz!","Campaign complete. You rule the Six Castles!"],["bosqich oʻtildi!","level passed!"],["Bosqich mukofoti +3 ⭐.","Level reward +3 ⭐."],["bosqich:","level:"],["Oʻyin tugadi","Game over"],["Durang.","Draw."],["Jamoangiz gʻalaba qozondi!","Your team won!"],["Barcha qalʼalar quladi. Siz chempionsiz!","All castles fell. You are the champion!"],["jamoasi gʻolib.","team wins."],["gʻolib boʻldi.","won."],["Qalʼangiz quladi, jamoangiz hali jangda.","Your castle fell, your team still fights."],["oʻrinni oldingiz.","place."],["Gʻalaba","Victory"],["jami","total"],["Yangi rang ochildi:","New colour unlocked:"],["📜 Vazifa bajarildi:","📜 Quest done:"],["Qutqaruv!","Rescue!"],["🌙 Tun: monsterlar kuchli, oltini 2 baravar","🌙 Night: monsters are stronger, double gold"],["☀️ Tong otdi","☀️ Dawn"],["Markazdan creep toʻlqini keldi!","A creep wave from the centre!"],["Har kim oʻzi","Free for all"],["3 ga 3","3 vs 3"],["2 ga 2 ga 2","2 vs 2 vs 2"],["Qahramon rangi:","Hero colour:"],["🕹️ Yurish","🕹️ Moving"],["Yerga bosing, qahramon oʻsha joyga boradi. Barmoqni sursangiz kamera suriladi, ikki barmoq bilan yaqinlashadi.","Tap the ground and the hero goes there. Drag to move the camera, pinch to zoom."],["🏗️ Qoʻshin","🏗️ Army"],["Pastdagi Binolar boʻlimidan uy quring. Uylar oʻzi askar chiqaradi. Konchilar oltin tashiydi.","Build houses from the Buildings tab below. Houses train soldiers by themselves. Miners carry gold."],["⚔️ Skillar","⚔️ Skills"],["4 ta katta tugma qahramon skillari. Toʻrtinchisi 6-darajada ochiladi.","The 4 big buttons are hero skills. The fourth unlocks at level 6."],["⚔️ Hujum va 🛡️ Himoya","⚔️ Attack and 🛡️ Defend"],["⚔️ Hujum: qoʻshin eng yaqin dushman qalʼasiga boradi. 🛡️ Himoya: bazaga qaytadi. ✂️ ½: yarmi hujum qiladi.","⚔️ Attack: the army goes to the nearest enemy castle. 🛡️ Defend: it returns to base. ✂️ ½: half attack."],["👹 Boss va ajdar","👹 Boss and dragon"],["Boss har 1:30 da chiqadi. Oxirgi zarbani bersangiz, u sizniki boʻladi. Ajdar askarlaringizni kuchaytiradi.","A boss appears every 1:30. Land the last hit and it becomes yours. The dragon empowers your army."],["Boshlash","Start"],["Onlayn oʻyinda pauza yoʻq","No pause in online games"],["⛏️ Konchi","⛏️ Miner"],["ruda tashiydi, maks","carries ore, max"],["har","every"],["himoya qiladi","defends"],["guruhga zarba","hits groups"],["4 nishonga","4 targets"],["🎯 Katapulta","🎯 Catapult"],["qalʼani uzoqdan buzadi","breaks castles from afar"],["🪵 Taran","🪵 Ram"],["darvoza va qalʼa buzadi","breaks gates and castles"],["🦅 Grifon","🦅 Griffin"],["devordan uchib oʻtadi","flies over walls"],["havodan olov sochadi","breathes fire from the air"],["🧱 Devor","🧱 Wall"],["yoʻlni toʻsadi","blocks the road"],["🚪 Darvoza","🚪 Gate"],["daromad +3/s","income +3/s"],["Qalʼa","Castle"],["qalʼa","castle"],["askarlar +12%","army +12%"],["Olingan","Owned"],["dar. ❤️","lvl ❤️"],["daraja","level"],["toʻlqin","wave"],["Avto: ha","Auto: on"],["Avto: yoʻq","Auto: off"],["yuqori","high"],["tejamkor","low"],["ha","on"],["yoʻq","off"],["Qalʼangizni himoya qiling! Binolar quring.","Defend your castle! Build."],["📍 Binoni qoʻyadigan joyni bosing (bekor qilish: tugmani yana bosing)","📍 Tap where to build (press the button again to cancel)"],["Yaqinda nishon yoʻq","No target nearby"],["🛡️ Himoya","🛡️ Defend"],["🛡️ Qoʻshin bazaga qaytdi!","🛡️ The army returns to base!"],["⚔️ Hujum buyurildi: askar chiqishi bilan yoʻlga tushadi","⚔️ Attack ordered: soldiers march as soon as they appear"],["✂️ Askarlarning yarmi hujumga ketdi!","✂️ Half the army is attacking!"],["askar hujumga ketdi!","soldiers are attacking!"],["⚡ Tezlik uchun grafika yengillashtirildi","⚡ Graphics lowered for speed"],["Ajdar","Dragon"],["tajriba","XP"],["qahramon","hero"],["darajaga chiqdi!","reached!"],["🦸 Qahramon darajasi:","🦸 Hero level:"],["Tajriba:","XP:"],["har daraja: jon va zarba +2%","each level: health and damage +2%"],["Tez tirilish","Quick revival"],["qahramon 30% tezroq tiriladi","hero revives 30% faster"],["Meteor","Meteor"],["atrofdagi dushmanlarga kuchli zarba","heavy hit on nearby enemies"],["Taʼmir","Repair"],["qalʼa va binolar tuzaladi","repairs castle and buildings"],["🏆 Rekordlar","🏆 Records"],["Janglar:","Battles:"],["Gʻalabalar:","Wins:"],["Yoʻq qilingan askarlar:","Soldiers destroyed:"],["Bosslar:","Bosses:"],["Omon qolish:","Survival:"],["🎁 Kunlik sandiqni oching","🎁 Open the daily chest"],["🎁 Kunlik sandiq olindi. Ertaga keling!","🎁 Daily chest taken. Come back tomorrow!"],["olindi! Ketma-ket:","received! Streak:"],["kun","days"],["Xona ochish","Create room"],["yoki doʻstingizning xona kodini yozing","or enter your friend's room code"],["Kirish","Join"],["🔗 Havolani nusxalash","🔗 Copy link"],["✅ Nusxalandi","✅ Copied"],["Xona kodi:","Room code:"],["Kod 5 ta raqamdan iborat","The code is 5 digits"],["Xona ochilmadi. Internetni tekshirib, qayta urining.","Could not create the room. Check the internet and try again."],["Xona topilmadi. Kodni tekshiring.","Room not found. Check the code."],["Xona kodi bilan doʻstlaringiz bilan oʻynang.","Play with friends using a room code."],["Oʻyinchi","Player"],["Onlayn","Online"],["Zarba","Smash"],["Qalqon","Shield"],["Hayqiriq","War cry"],["Polvon","Titan"],["kuchi","strength"],["Oʻq","Arrow"],["yomgʻiri","rain"],["Sakrash","Leap"],["Zaharli","Poison"],["oʻqi","shot"],["shari","fireball"],["halqasi","ring"],["Koʻchish","Blink"],["Osmon","Sky"],["olovi","fire"],["nayzasi","lance"],["Ayoz","Frost"],["zirhi","armour"],["Boʻron","Blizzard"],["Shifo","Heal"],["Chaqmoq","Lightning"],["Himoya","Ward"],["Hayot","Life"],["nuri","light"],["Boʻrilar","Wolves"],["Tishlash","Bite"],["Ov","Hunt"],["shiddati","frenzy"],["Ayiq","Bear"],["aylanasi","spin"],["sakrashi","leap"],["Chorlov","Rally"],["boʻroni","storm"],["Gʻirot","Ghirot"],["otuvchi","ranged"],["pahlavon","champion"],["sekinlatadi","slows"],["mustahkam","sturdy"],["Toʻmaris","Tomyris"],["Jangchi malika","Warrior queen"],["🗡️ Malika zarbasi","🗡️ Queen's strike"],["🛡️ Sak qalqoni","🛡️ Saka shield"],["📣 Lashkar chorlovi","📣 Call to arms"],["👑 Qasos","👑 Vengeance"],["Ayyor choʻpon","Cunning shepherd"],["🪨 Tosh otish","🪨 Stone throw"],["💨 Yoʻqolish","💨 Vanish"],["🌪️ Qum boʻroni","🌪️ Sandstorm"],["🏜️ Choʻl tuzogʻi","🏜️ Desert trap"],["Yengilmas sarkarda","Unbeaten commander"],["⚔️ Qoʻsh qilich","⚔️ Twin blades"],["🌊 Daryodan sakrash","🌊 River leap"],["🔥 Jasorat","🔥 Courage"],["⚡ Sulton gʻazabi","⚡ Sultan's wrath"],["Yordamchisiz","No companion"],["Har zarbasi qahramonni davolaydi","Each bite heals the hero"],["Har 4-zarbasi uch karra kuchli","Every 4th hit is triple"],["Olovi atrofdagilarni ham kuydiradi","Fire splashes nearby enemies"],["Qahramon jonini doim tiklaydi","Keeps healing the hero"],["Har soniyada +4 oltin topadi","Finds +4 gold a second"],["Dushmanni sekinlashtiradi","Slows enemies"],["Har 8 s qoʻshinni davolaydi","Heals the army every 8 s"],["🐢 Toshbaqa","🐢 Turtle"],["🦊 Tulki","🦊 Fox"],["🦉 Boyqush","🦉 Owl"],["🔥 Qaqnus","🔥 Phoenix"],["🌲 Qalin oʻrmon","🌲 Deep forest"],["🕹️ Joystik:","🕹️ Joystick:"],["👑 Reyting: eng kuchli oʻyinchilar","👑 Ranking: strongest players"],["ball","pts"],["rekord","record"],["Onlayn lobbida uchrashgan doʻstlar shu yerda saqlanadi.","Friends you meet in the online lobby are kept here."],["Ismingizni yozing","Type your name"],["Men","Me"],["💾 Saqlash","💾 Saving"],["Natijalar telefonda oʻzi saqlanadi. Boshqa telefonga koʻchirish yoki zaxira uchun kodni nusxalang.","Progress is saved on the phone. Copy the code to move it to another phone or keep a backup."],["📤 Kodni olish","📤 Get code"],["📥 Tiklash","📥 Restore"],["Kodni belgilab nusxalang","Select and copy the code"],["❌ Kod notoʻgʻri","❌ Wrong code"]];
+const DICT=[["Jang davomiyligi","Match length"],["Bosh kiyim","Headwear"],["👑 Reyting jadvali","👑 Leaderboard"],["🎖️ Yutuqlar","🎖️ Achievements"],["📒 Jang tarixi","📒 Match history"],["Bronza","Bronze"],["Kumush","Silver"],["Platina","Platinum"],["Sarkarda","Commander"],["Hukmdor","Sovereign"],["Kayfiyat","Emote"],["Mavsum mukofotlari","Season rewards"],["Reytingli jang","Ranked battle"],["Reyting","Ranked"],["Jang boshlash","Start battle"],["Doʻst chaqirish","Invite a friend"],["Har kim oʻzi uchun, 6 ta qalʼa. 1-oʻrin +30, 2-oʻrin +18, 3-oʻrin +8.","Everyone for themselves, 6 castles. 1st +30, 2nd +18, 3rd +8."],["Oʻyinchilar qidirilmoqda…","Searching for players…"],["Ismingiz va belgingiz reytingda hamda onlayn oʻyinda koʻrinadi.","Your name and icon show in the ranking and in online games."],["Ismingizni yozing","Type your name"],["Profil oching","Create your profile"],["Profil","Profile"],["Tayyor","Done"],["Qaysi qalʼaga? Dushman qalʼasini bosing","Which castle? Tap an enemy castle"],["Dushman qalʼasining ustiga bosing (bekor qilish: tugmani yana bosing)","Tap on an enemy castle (press the button again to cancel)"],["Urush","Fight"],["🛟 Qutqaruv","🛟 Rescue"],["🎯 Kamera","🎯 Camera"],["Avto","Auto"],["🏰 Uyim","🏰 Home"],["Binolar","Buildings"],["Doʻkon","Shop"],["⚔️ Hujum","⚔️ Attack"],["Olti Qalʼa","Six Castles"],["Qoʻshin qur · Qahramoningni boshqar · Oxirgi qalʼa boʻl","Build an army · Command your hero · Be the last castle"],["Jang","Battle"],["Qahramon","Hero"],["Kuch","Power"],["Sozlama","Settings"],["Kampaniya","Campaign"],["Xarita","Map"],["Rejim","Mode"],["Botlar kuchi","Bot strength"],["Hayvon yordamchi","Pet companion"],["Qoʻshin","Army"],["Yulduz jang oxirida va kunlik vazifalar uchun beriladi.","You earn stars at the end of battles and from daily quests."],["Grafika","Graphics"],["🎵 Musiqa","🎵 Music"],["⛶ Toʻliq ekran","⛶ Full screen"],["❓ Qoʻllanma","❓ Guide"],["Yerga bosing: qahramon yuradi. Suring: kamera. Ikki barmoq: yaqinlashtirish. ⚔️ Hujum: tugmani, keyin dushman qalʼasini bosing. 🛡️ Himoya: qaytaradi. ✂️ ½: qoʻshinning yarmi hujumga. Yomgʻir va tuman jangga taʼsir qiladi. Yuqoridagi rangli tugma: qalʼani koʻrish. 4-skill 6-darajada ochiladi.","Tap the ground: the hero walks. Drag: camera. Two fingers: zoom. ⚔️ Attack: tap the button, then an enemy castle. 🛡️ Defend: calls them back. ✂️ ½: half the army attacks. Rain and fog affect the battle. Coloured button at the top: look at a castle. The 4th skill unlocks at level 6."],["⚔️ JANGGA!","⚔️ TO BATTLE!"],["🛡️ Omon qol","🛡️ Survival"],["🌐 Onlayn","🌐 Online"],["Onlayn tekshirilmoqda…","Checking online…"],["Lobbi","Lobby"],["Oʻyinni boshlash (mezbon)","Start game (host)"],["Hamma shu ekranga kirgach, bitta kishi boshlaydi. Mezbon oʻyin davomida ekranni yoqiq va sahifani ochiq tutishi kerak.","Once everyone is here, one person starts. The host must keep the screen on and the page open."],["Orqaga","Back"],["Pauza","Pause"],["Davom etish","Resume"],["Bosh menyu","Main menu"],["Keyingi","Next"],["Oʻtkazib yuborish","Skip"],["Yana oʻynash","Play again"],["Tomosha qilish","Watch"],["Koʻk","Blue"],["Qizil","Red"],["Yashil","Green"],["Sariq","Yellow"],["Binafsha","Purple"],["Feruza","Cyan"],["Insonlar","Humans"],["Muvozanatli","Balanced"],["Qilichboz","Swordsman"],["Kamonchi","Archer"],["Ritsar","Knight"],["Orklar","Orcs"],["Kuchli yaqin jang","Strong melee"],["Zoʻravon","Brute"],["Nayzaboz","Spearman"],["Ogr","Ogre"],["Elflar","Elves"],["Uzoqdan otadi","Ranged"],["Qoʻriqchi","Warden"],["Mergan","Marksman"],["Daraxtbon","Treant"],["Oʻliklar","Undead"],["Arzon va koʻp","Cheap and many"],["Skelet","Skeleton"],["Ruh","Ghost"],["Suyak devi","Bone giant"],["⚔️ Qilich","⚔️ Sword"],["Qahramon zarbasi +35","Hero damage +35"],["🛡️ Zirh","🛡️ Armour"],["Qahramon joni +500","Hero health +500"],["👢 Etik","👢 Boots"],["Qahramon tezligi +2.5","Hero speed +2.5"],["💍 Oltin uzuk","💍 Gold ring"],["Daromad +4/s","Income +4/s"],["📯 Urush karnayi","📯 War horn"],["Askarlar zarbasi +20%","Army damage +20%"],["🔮 Sehr tayogʻi","🔮 Magic staff"],["Skillar kuchi +60%","Skill power +60%"],["Oson","Easy"],["Oʻrta","Normal"],["Qiyin","Hard"],["Oddiy","Plain"],["Oltin","Gold"],["Muz","Ice"],["Olov","Fire"],["Soya","Shadow"],["Zumrad","Emerald"],["Yoqut","Ruby"],["Shohona","Royal"],["Birinchi jang","First battle"],["Chegara","The border"],["Ikki dushman","Two enemies"],["Choʻl lashkari","Desert host"],["Muz darasi","Ice gorge"],["Uch ittifoqchi","Three allies"],["Temir devor","Iron wall"],["Vulqon etagi","Foot of the volcano"],["Toʻrt lashkar","Four armies"],["Soʻnggi qalʼa","The last castle"],["Polvon Boss","Titan Boss"],["Olov Boss","Fire Boss"],["Muz Boss","Ice Boss"],["🌧️ Yomgʻir: hamma sekinlashdi, olov minorasi kuchsiz","🌧️ Rain: everyone slows, fire towers weaken"],["🌫️ Tuman: oʻq va sehr yaqinroqdan otiladi","🌫️ Fog: arrows and magic reach less far"],["40 ta dushman askarini yoʻq qiling","Destroy 40 enemy soldiers"],["3 ta qahramonni yiqiting","Defeat 3 heroes"],["3000 oltin yigʻing","Collect 3000 gold"],["Bitta bossni yengib oling","Beat one boss"],["Ajdarni yengingiz","Beat the dragon"],["1 marta gʻalaba qozoning","Win once"],["3 ta jang oʻynang","Play 3 battles"],["150 ta askarni yoʻq qiling","Destroy 150 soldiers"],["📜 Bugungi vazifalar","📜 Today's quests"],["❤️ Jon","❤️ Health"],["⚔️ Zarba","⚔️ Damage"],["👢 Tezlik","👢 Speed"],["💰 Boshlangʻich oltin","💰 Starting gold"],["🐺 Boʻrilar galasi","🐺 Wolf pack"],["💀 Skeletlar qoʻshini","💀 Skeleton army"],["👹 Ork bosqini","👹 Orc raid"],["🪨 Tosh golemlar","🪨 Stone golems"],["🏹 Elf mergangohi","🏹 Elf marksmen"],["🐻 Ayiqlar hujumi","🐻 Bear attack"],["👻 Arvohlar va suyak devlari","👻 Ghosts and bone giants"],["⚔️ Ritsarlar","⚔️ Knights"],["🌳 Ogrlar va daraxtbonlar","🌳 Ogres and treants"],["🐉 Ajdarlar","🐉 Dragons"],["toʻlqin:","wave:"],["Omon qolish tugadi","Survival over"],["Siz","You"],["ta toʻlqinga bardosh berdingiz.","waves survived."],["🏆 Yangi rekord!","🏆 New record!"],["Rekord:","Record:"],["Kuchaytirish (botlarga qarshi). Sarflash uchun: ⭐","Upgrades (against bots). To spend: ⭐"],["rekord","record"],["Bu yer xaritadan tashqarida","That is off the map"],["Suv ustiga qurib boʻlmaydi","You cannot build on water"],["Qalʼaga juda yaqin","Too close to the castle"],["Dushman qalʼasiga juda yaqin","Too close to an enemy castle"],["Boshqa binoga juda yaqin","Too close to another building"],["Monsterlar uyasiga qurib boʻlmaydi","You cannot build on a monster lair"],["Boshqa joyni bosing.","Tap another spot."],["🧱 Yana joy bosing (tugatish: tugmani yana bosing)","🧱 Tap another spot (press the button again to finish)"],["✅ Qurildi","✅ Built"],["Katapulta","Catapult"],["Taran","Ram"],["Grifon","Griffin"],["Ajdarcha","Drake"],["ustaxonasi","workshop"],["uyasi","nest"],["uyi","house"],["Minora","Tower"],["🔥 Olov minorasi","🔥 Fire tower"],["❄️ Muz minorasi","❄️ Ice tower"],["⚡ Chaqmoq minorasi","⚡ Lightning tower"],["Oltin koni","Gold mine"],["Devor","Wall"],["Darvoza","Gate"],["Toʻliq","Max"],["Sotilmaydi","Cannot sell"],["Sotish","Sell"],["✖ Bekor qilish","✖ Cancel"],["👇 Endi dushman qalʼasini yoki joyni bosing","👇 Now tap an enemy castle or a spot"],["⚠️ Qoʻshin yoʻq: avval askar chiqaradigan bino quring","⚠️ No army: build a house that trains soldiers first"],["✂️ Yarmi hujumga, yarmi bazani qoʻriqlaydi!","✂️ Half attack, half guard the base!"],["qalʼasiga hujumga ketdi!","marching on the castle!"],["askar bayroqqa ketdi!","soldiers heading to the flag!"],["🌳 Yashil vodiy","🌳 Green valley"],["❄️ Qishki togʻ","❄️ Winter mountain"],["🏜️ Choʻl","🏜️ Desert"],["🌋 Tungi vulqon","🌋 Night volcano"],["🌊 Dengiz va koʻpriklar","🌊 Sea and bridges"],["Temir","Iron"],["Kristall","Crystal"],["Olma","Apple"],["Jon tiklandi","Health restored"],["Alpomish","Alpomish"],["Bardoshli jangchi","Tough warrior"],["🔨 Zarba","🔨 Smash"],["🛡️ Qalqon","🛡️ Shield"],["📣 Hayqiriq","📣 War cry"],["⛰️ Polvon kuchi","⛰️ Titan strength"],["Uzoqdan otuvchi","Ranged shooter"],["🌧️ Oʻq yomgʻiri","🌧️ Arrow rain"],["💨 Sakrash","💨 Leap"],["☠️ Zaharli oʻq","☠️ Poison arrow"],["🦅 Burgut oʻqi","🦅 Eagle shot"],["Olov sehrgari","Fire mage"],["☄️ Olov shari","☄️ Fireball"],["⭕ Olov halqasi","⭕ Ring of fire"],["✨ Koʻchish","✨ Blink"],["🌋 Osmon olovi","🌋 Sky fire"],["Muz bilan toʻxtatadi","Freezes enemies"],["🧊 Muz nayzasi","🧊 Ice lance"],["🌬️ Ayoz","🌬️ Frost"],["💠 Muz zirhi","💠 Ice armour"],["🌨️ Boʻron","🌨️ Blizzard"],["Lochin","Lochin"],["Davolovchi tabib","Healer"],["💚 Shifo","💚 Heal"],["⚡ Chaqmoq","⚡ Lightning"],["🫧 Himoya","🫧 Ward"],["🌟 Hayot nuri","🌟 Light of life"],["Boʻrilar sardori","Wolf chief"],["🐺 Boʻrilar","🐺 Wolves"],["🦷 Tishlash","🦷 Bite"],["🏃 Ov shiddati","🏃 Hunting frenzy"],["🐻 Ayiq","🐻 Bear"],["Gʻirotli bahodir","Rider of Ghirot"],["⚔️ Qilich aylanasi","⚔️ Sword spin"],["🐎 Gʻirot sakrashi","🐎 Ghirot's leap"],["📣 Chorlov","📣 Rally"],["🌪️ Gʻirot boʻroni","🌪️ Ghirot's storm"],["Yoʻq","None"],["🐺 Boʻri","🐺 Wolf"],["yaqin jang","melee"],["🦅 Burgut","🦅 Eagle"],["uzoqdan uradi","ranged"],["🐲 Ajdarcha","🐲 Drake"],["kuchli olov","strong fire"],["👹 Markazda","👹 In the centre"],["paydo boʻldi!","has appeared!"],["chiqib ketdi, oʻrniga bot","left, a bot takes over"],["Mezbon boʻlishga ruxsat yoʻq (Contributor kerak)","Not allowed to host"],["Aloqa uzildi","Connection lost"],["Mezbondan maʼlumot kelmayapti.","No data from the host."],["Ulanmoqda…","Connecting…"],["Lobbida","In the lobby:"],["kishi. Boʻsh","players. Bots fill"],["joyni botlar egallaydi.","empty seats."],["Bu nusxada faqat botlarga qarshi oʻynaladi.","This copy is against bots only."],["Doʻstlarni sahifaning Share menyusidan taklif qiling.","Invite friends from the page's Share menu."],["Barcha dushman qalʼalarini buzing!","Destroy all enemy castles!"],["Qahramon va qalʼangiz tayyor. Bino quring!","Your hero and castle are ready. Build!"],["ajdarni yengdi: askarlari 60 s kuchli!","beat the dragon: army is stronger for 60 s!"],["qalʼasi tomonida!","castle side!"],["🗡️ Olov qilichi","🗡️ Flame sword"],["zarba +60","damage +60"],["🛡️ Ajdar zirhi","🛡️ Dragon armour"],["jon +800","health +800"],["👟 Shamol etigi","👟 Wind boots"],["tezlik +3","speed +3"],["👑 Shoh toji","👑 King's crown"],["daromad +6/s","income +6/s"],["🏹 Burgut koʻzi","🏹 Eagle eye"],["otish masofasi +3","range +3"],["🎁 Sandiq tushdi! Qahramon yaqinlashsin","🎁 A chest dropped! Walk your hero to it"],["qalʼasi quladi!","castle has fallen!"],["Magʻlubiyat","Defeat"],["bosqich oʻtilmadi. Yana urinib koʻring!","level not passed. Try again!"],["Gʻalaba! 🏆","Victory! 🏆"],["Kampaniya tugadi. Siz Olti Qalʼa hukmdorisiz!","Campaign complete. You rule the Six Castles!"],["bosqich oʻtildi!","level passed!"],["Bosqich mukofoti +3 ⭐.","Level reward +3 ⭐."],["bosqich:","level:"],["Oʻyin tugadi","Game over"],["Durang.","Draw."],["Jamoangiz gʻalaba qozondi!","Your team won!"],["Barcha qalʼalar quladi. Siz chempionsiz!","All castles fell. You are the champion!"],["jamoasi gʻolib.","team wins."],["gʻolib boʻldi.","won."],["Qalʼangiz quladi, jamoangiz hali jangda.","Your castle fell, your team still fights."],["oʻrinni oldingiz.","place."],["Gʻalaba","Victory"],["jami","total"],["Yangi rang ochildi:","New colour unlocked:"],["📜 Vazifa bajarildi:","📜 Quest done:"],["Qutqaruv!","Rescue!"],["🌙 Tun: monsterlar kuchli, oltini 2 baravar","🌙 Night: monsters are stronger, double gold"],["☀️ Tong otdi","☀️ Dawn"],["Markazdan creep toʻlqini keldi!","A creep wave from the centre!"],["Har kim oʻzi","Free for all"],["3 ga 3","3 vs 3"],["2 ga 2 ga 2","2 vs 2 vs 2"],["Qahramon rangi:","Hero colour:"],["🕹️ Yurish","🕹️ Moving"],["Yerga bosing, qahramon oʻsha joyga boradi. Barmoqni sursangiz kamera suriladi, ikki barmoq bilan yaqinlashadi.","Tap the ground and the hero goes there. Drag to move the camera, pinch to zoom."],["🏗️ Qoʻshin","🏗️ Army"],["Pastdagi Binolar boʻlimidan uy quring. Uylar oʻzi askar chiqaradi. Konchilar oltin tashiydi.","Build houses from the Buildings tab below. Houses train soldiers by themselves. Miners carry gold."],["⚔️ Skillar","⚔️ Skills"],["4 ta katta tugma qahramon skillari. Toʻrtinchisi 6-darajada ochiladi.","The 4 big buttons are hero skills. The fourth unlocks at level 6."],["⚔️ Hujum va 🛡️ Himoya","⚔️ Attack and 🛡️ Defend"],["⚔️ Hujum: qoʻshin eng yaqin dushman qalʼasiga boradi. 🛡️ Himoya: bazaga qaytadi. ✂️ ½: yarmi hujum qiladi.","⚔️ Attack: the army goes to the nearest enemy castle. 🛡️ Defend: it returns to base. ✂️ ½: half attack."],["👹 Boss va ajdar","👹 Boss and dragon"],["Boss har 1:30 da chiqadi. Oxirgi zarbani bersangiz, u sizniki boʻladi. Ajdar askarlaringizni kuchaytiradi.","A boss appears every 1:30. Land the last hit and it becomes yours. The dragon empowers your army."],["Boshlash","Start"],["Onlayn oʻyinda pauza yoʻq","No pause in online games"],["⛏️ Konchi","⛏️ Miner"],["ruda tashiydi, maks","carries ore, max"],["har","every"],["himoya qiladi","defends"],["guruhga zarba","hits groups"],["4 nishonga","4 targets"],["🎯 Katapulta","🎯 Catapult"],["qalʼani uzoqdan buzadi","breaks castles from afar"],["🪵 Taran","🪵 Ram"],["darvoza va qalʼa buzadi","breaks gates and castles"],["🦅 Grifon","🦅 Griffin"],["devordan uchib oʻtadi","flies over walls"],["havodan olov sochadi","breathes fire from the air"],["🧱 Devor","🧱 Wall"],["yoʻlni toʻsadi","blocks the road"],["🚪 Darvoza","🚪 Gate"],["daromad +3/s","income +3/s"],["Qalʼa","Castle"],["qalʼa","castle"],["askarlar +12%","army +12%"],["Olingan","Owned"],["dar. ❤️","lvl ❤️"],["daraja","level"],["toʻlqin","wave"],["Avto: ha","Auto: on"],["Avto: yoʻq","Auto: off"],["yuqori","high"],["tejamkor","low"],["ha","on"],["yoʻq","off"],["Qalʼangizni himoya qiling! Binolar quring.","Defend your castle! Build."],["📍 Binoni qoʻyadigan joyni bosing (bekor qilish: tugmani yana bosing)","📍 Tap where to build (press the button again to cancel)"],["Yaqinda nishon yoʻq","No target nearby"],["🛡️ Himoya","🛡️ Defend"],["🛡️ Qoʻshin bazaga qaytdi!","🛡️ The army returns to base!"],["⚔️ Hujum buyurildi: askar chiqishi bilan yoʻlga tushadi","⚔️ Attack ordered: soldiers march as soon as they appear"],["✂️ Askarlarning yarmi hujumga ketdi!","✂️ Half the army is attacking!"],["askar hujumga ketdi!","soldiers are attacking!"],["⚡ Tezlik uchun grafika yengillashtirildi","⚡ Graphics lowered for speed"],["Ajdar","Dragon"],["tajriba","XP"],["qahramon","hero"],["darajaga chiqdi!","reached!"],["🦸 Qahramon darajasi:","🦸 Hero level:"],["Tajriba:","XP:"],["har daraja: jon va zarba +2%","each level: health and damage +2%"],["Tez tirilish","Quick revival"],["qahramon 30% tezroq tiriladi","hero revives 30% faster"],["Meteor","Meteor"],["atrofdagi dushmanlarga kuchli zarba","heavy hit on nearby enemies"],["Taʼmir","Repair"],["qalʼa va binolar tuzaladi","repairs castle and buildings"],["🏆 Rekordlar","🏆 Records"],["Janglar:","Battles:"],["Gʻalabalar:","Wins:"],["Yoʻq qilingan askarlar:","Soldiers destroyed:"],["Bosslar:","Bosses:"],["Omon qolish:","Survival:"],["🎁 Kunlik sandiqni oching","🎁 Open the daily chest"],["🎁 Kunlik sandiq olindi. Ertaga keling!","🎁 Daily chest taken. Come back tomorrow!"],["olindi! Ketma-ket:","received! Streak:"],["kun","days"],["Xona ochish","Create room"],["yoki doʻstingizning xona kodini yozing","or enter your friend's room code"],["Kirish","Join"],["🔗 Havolani nusxalash","🔗 Copy link"],["✅ Nusxalandi","✅ Copied"],["Xona kodi:","Room code:"],["Kod 5 ta raqamdan iborat","The code is 5 digits"],["Xona ochilmadi. Internetni tekshirib, qayta urining.","Could not create the room. Check the internet and try again."],["Xona topilmadi. Kodni tekshiring.","Room not found. Check the code."],["Xona kodi bilan doʻstlaringiz bilan oʻynang.","Play with friends using a room code."],["Oʻyinchi","Player"],["Onlayn","Online"],["Zarba","Smash"],["Qalqon","Shield"],["Hayqiriq","War cry"],["Polvon","Titan"],["kuchi","strength"],["Oʻq","Arrow"],["yomgʻiri","rain"],["Sakrash","Leap"],["Zaharli","Poison"],["oʻqi","shot"],["shari","fireball"],["halqasi","ring"],["Koʻchish","Blink"],["Osmon","Sky"],["olovi","fire"],["nayzasi","lance"],["Ayoz","Frost"],["zirhi","armour"],["Boʻron","Blizzard"],["Shifo","Heal"],["Chaqmoq","Lightning"],["Himoya","Ward"],["Hayot","Life"],["nuri","light"],["Boʻrilar","Wolves"],["Tishlash","Bite"],["Ov","Hunt"],["shiddati","frenzy"],["Ayiq","Bear"],["aylanasi","spin"],["sakrashi","leap"],["Chorlov","Rally"],["boʻroni","storm"],["Gʻirot","Ghirot"],["otuvchi","ranged"],["pahlavon","champion"],["sekinlatadi","slows"],["mustahkam","sturdy"],["Toʻmaris","Tomyris"],["Jangchi malika","Warrior queen"],["🗡️ Malika zarbasi","🗡️ Queen's strike"],["🛡️ Sak qalqoni","🛡️ Saka shield"],["📣 Lashkar chorlovi","📣 Call to arms"],["👑 Qasos","👑 Vengeance"],["Ayyor choʻpon","Cunning shepherd"],["🪨 Tosh otish","🪨 Stone throw"],["💨 Yoʻqolish","💨 Vanish"],["🌪️ Qum boʻroni","🌪️ Sandstorm"],["🏜️ Choʻl tuzogʻi","🏜️ Desert trap"],["Yengilmas sarkarda","Unbeaten commander"],["⚔️ Qoʻsh qilich","⚔️ Twin blades"],["🌊 Daryodan sakrash","🌊 River leap"],["🔥 Jasorat","🔥 Courage"],["⚡ Sulton gʻazabi","⚡ Sultan's wrath"],["Yordamchisiz","No companion"],["Har zarbasi qahramonni davolaydi","Each bite heals the hero"],["Har 4-zarbasi uch karra kuchli","Every 4th hit is triple"],["Olovi atrofdagilarni ham kuydiradi","Fire splashes nearby enemies"],["Qahramon jonini doim tiklaydi","Keeps healing the hero"],["Har soniyada +4 oltin topadi","Finds +4 gold a second"],["Dushmanni sekinlashtiradi","Slows enemies"],["Har 8 s qoʻshinni davolaydi","Heals the army every 8 s"],["🐢 Toshbaqa","🐢 Turtle"],["🦊 Tulki","🦊 Fox"],["🦉 Boyqush","🦉 Owl"],["🔥 Qaqnus","🔥 Phoenix"],["🌲 Qalin oʻrmon","🌲 Deep forest"],["🕹️ Joystik:","🕹️ Joystick:"],["👑 Reyting: eng kuchli oʻyinchilar","👑 Ranking: strongest players"],["ball","pts"],["rekord","record"],["Onlayn lobbida uchrashgan doʻstlar shu yerda saqlanadi.","Friends you meet in the online lobby are kept here."],["Ismingizni yozing","Type your name"],["Men","Me"],["💾 Saqlash","💾 Saving"],["Natijalar telefonda oʻzi saqlanadi. Boshqa telefonga koʻchirish yoki zaxira uchun kodni nusxalang.","Progress is saved on the phone. Copy the code to move it to another phone or keep a backup."],["📤 Kodni olish","📤 Get code"],["📥 Tiklash","📥 Restore"],["Kodni belgilab nusxalang","Select and copy the code"],["❌ Kod notoʻgʻri","❌ Wrong code"]];
 const trMap=new Map(DICT),trRe=new RegExp('(?<![A-Za-zʻʼ])(?:'+[...trMap.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![A-Za-zʻʼ])','g');
 const tr=s=>String(s).replace(trRe,m=>trMap.get(m));
 if(lang==='en'&&typeof MutationObserver==='function'){
@@ -428,11 +443,15 @@ const MAP=230,MINERS=6,MAXU=18,SLOTS=10,MAXCREEP=10,SUDDEN=360;
 let teamSize=1,myTeam=1,level=1,paused=false;
 // [name, bot think seconds, enemy bot income multiplier]
 const LEVELS=[['Oson',2.4,.7],['Oʻrta',1.5,1],['Qiyin',1,1.35]];
-const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('olti_'+k);localStorage.setItem('olti_'+k,v)}catch(e){}return null};
+const memStore={};
+const store=(k,v)=>{if(v===undefined){try{const x=localStorage.getItem('olti_'+k);if(x!=null)return x}catch(e){}return memStore[k]??null}
+ const s=String(v),same=memStore[k]===s;memStore[k]=s;try{localStorage.setItem('olti_'+k,s)}catch(e){}
+ if(!same&&k!=='ts'&&typeof cloudDirty==='function')setTimeout(()=>cloudDirty(k),0);return null};
 level=[0,1,2].includes(+store('level'))&&store('level')!==null?+store('level'):1;
 const botLv=P=>camp&&!P.human?['',CAMPAIGN[camp-1][3],CAMPAIGN[camp-1][4]]:!P.human&&T(P.id)!==T(ME)?LEVELS[G.level]:LEVELS[1];
 // hero colours unlocked with stars: [name, stars needed, colour]
 const SKINS=[['Oddiy',0,null],['Oltin',5,0xffd700],['Muz',12,0x9ff3ff],['Olov',25,0xff3300],['Soya',40,0x2b1b45],['Zumrad',60,0x10c878],['Yoqut',90,0xe0115f],['Shohona',130,0x7b2fd0]];
+const HATS=[['Yoʻq',0],['👑 Toj',10],['😈 Shox',30],['😇 Nur',60],['🎩 Shlyapa',100]];
 let stars=+store('stars')||0,skin=+store('skin')||0;
 if(!SKINS[skin]||SKINS[skin][1]>stars)skin=0;
 let camp=0; // campaign level being played, 0 = normal game
@@ -441,7 +460,7 @@ const T=o=>o===6?99:camp?(o===ME?0:1):Math.floor(o/teamSize);
 const CAMPAIGN=[['Birinchi jang',0,[3],2.6,.5,.7],['Chegara',0,[3],2.2,.65,.85],['Ikki dushman',2,[2,4],2.4,.55,.8],['Choʻl lashkari',2,[3],1.5,1,1.2],['Muz darasi',1,[2,4],2,.75,1],
  ['Uch ittifoqchi',1,[1,3,5],2.2,.6,.9],['Temir devor',0,[2,4],1.5,.95,1.3],['Vulqon etagi',3,[1,3,5],1.7,.8,1.1],['Toʻrt lashkar',2,[1,2,4,5],1.6,.75,1.1],['Soʻnggi qalʼa',3,[1,2,3,4,5],1.6,.75,1.2]];
 const campDone=()=>Math.max(0,Math.min(CAMPAIGN.length,+store('camp')||0));
-const BOSSES={x4:['Polvon Boss',0x4a3560,0xd44cff],x5:['Olov Boss',0x8e2f1f,0xff8a2a],x6:['Muz Boss',0x2f6f9e,0x8fe8ff]};
+const BOSSES={x4:['Polvon Boss',0x4a3560,0xd44cff],x5:['Olov Boss',0x8e2f1f,0xff8a2a],x6:['Muz Boss',0x2f6f9e,0x8fe8ff],x7:['Osmon Ajdari',0x8a1f2a,0xff5a1f]};
 const isBoss=c=>Object.prototype.hasOwnProperty.call(BOSSES,c);
 /* ---------- sound (synthesised, no files) ---------- */
 let AC=null,muted=false;const sndAt={};
@@ -464,7 +483,7 @@ addEventListener('pointerdown',unlockAudio);
 /* ---------- day and night ---------- */
 const isNight=t=>t%180>=120;
 // 0 clear, 1 rain, 2 fog: changes every minute, the same for everyone in an online game
-const WX=['','🌧️ Yomgʻir: hamma sekinlashdi, olov minorasi kuchsiz','🌫️ Tuman: oʻq va sehr yaqinroqdan otiladi'];
+const WX=['','🌧️ Yomgʻir: hamma sekinlashdi, olov minorasi kuchsiz, chaqmoq kuchli','🌫️ Tuman: oʻq va sehr yaqinroqdan otiladi'];
 const wx=()=>G?[0,0,1,0,2,0,1,2][Math.floor(G.t/60)%8]:0;
 
 /* ---------- 3D ---------- */
@@ -717,7 +736,20 @@ const rec=()=>Object.assign({games:0,wins:0,kills:0,bosses:0,waves:[]},readJ('re
 const hxp=()=>Math.max(0,+store('hxp')||0),hlv=(x=hxp())=>Math.min(20,Math.floor(Math.sqrt(x/150))+1),hneed=l=>l*l*150;
 // [unlock level, button, cooldown s, name, what it does]
 const PERKS=[[3,'⏱️',0,'Tez tirilish','qahramon 30% tezroq tiriladi'],[5,'☄️',35,'Meteor','atrofdagi dushmanlarga kuchli zarba'],[8,'🔧',60,'Taʼmir','qalʼa va binolar tuzaladi']];
+const ACH=[['🥇 Birinchi gʻalaba',r=>r.wins,1,3],['🏆 10 ta gʻalaba',r=>r.wins,10,15],['⚔️ 100 askar',r=>r.kills,100,5],['💀 1000 askar',r=>r.kills,1000,20],['👹 Boss ovchisi',r=>r.bosses,1,5],['🐲 10 ta boss',r=>r.bosses,10,20],['🎮 25 ta jang',r=>r.games,25,10],['🎖️ Oltin daraja',()=>peak(),350,10],['🦸 Qahramon 10-daraja',()=>hlv(),10,15]];
+function achCheck(){
+ const got=readJ('ach',{}),r=rec();let text='';
+ ACH.forEach(([n,f,need,prize],i)=>{if(!got[i]&&f(r)>=need){got[i]=1;stars+=prize;text+=` 🎖️ Yutuq: ${n} (+${prize}⭐)!`}});
+ if(text){store('ach',JSON.stringify(got));store('stars',stars)}return text;
+}
+function renderAch(){
+ const got=readJ('ach',{}),r=rec(),h=$('hist'),a=$('achv');if(!a||!h)return;
+ a.innerHTML='<b>🎖️ Yutuqlar</b>'+ACH.map(([n,f,need,prize],i)=>`<div class="${got[i]?'done':''}">${got[i]?'✅':'▫️'} ${n} <small>${Math.min(need,f(r))}/${need} · ${prize}⭐</small></div>`).join('');
+ const list=readJ('hist',[]);
+ h.innerHTML='<b>📒 Jang tarixi</b>'+(Array.isArray(list)&&list.length?list.map(x=>`<div>${x.w?'🏆':'💀'} ${cleanName(x.d)} · ${x.w?'gʻalaba':'magʻlubiyat'} · ${Math.floor(+x.t/60)||0} daq.${x.rk?' · reyting':''}</div>`).join(''):'<div>Hali jang yoʻq</div>');
+}
 function record(P,win){
+ const hl=readJ('hist',[]);store('hist',JSON.stringify([{d:new Date().toLocaleDateString(),w:win?1:0,t:Math.floor(G.t),rk:G.rk?1:0},...(Array.isArray(hl)?hl:[])].slice(0,10)));
  const r=rec();r.games++;if(win)r.wins++;r.kills+=P.st.u;r.bosses+=P.st.b;
  if(G.surv){const n=Math.max(0,G.wave-1);r.waves.push([n,new Date().toLocaleDateString()]);r.waves.sort((a,b)=>b[0]-a[0]);r.waves=r.waves.slice(0,5)}
  store('rec',JSON.stringify(r));
@@ -725,16 +757,34 @@ function record(P,win){
  return ' 🦸 +'+got+' tajriba'+(hlv()>before?', qahramon '+hlv()+'-darajaga chiqdi!':'.');
 }
 const AVS=['🦁','🐺','🦅','🐉','🐯','🦊','👑','⚔️'];
-const LOCKED=[['🐲',200],['🧙',500],['💠',900]];
+const LOCKED=[['🐲',150],['🧙',350],['🦄',600],['💠',900],['🌟',1300],['🔱',1800],['🏰',2500]];
 function myAv(){const a=store('av');return AVS.includes(a)||LOCKED.some(x=>x[0]===a)?a:AVS[0]}
 const cleanName=s=>String(s??'').replace(/[<>&"']/g,'').trim().slice(0,14);
 const myName=()=>cleanName(store('name'))||'Men';
 // ranked play: points decide the league; higher leagues wait for real players
-const LEAGUES=[{n:'🥉 Bronza',min:0,lv:0,wait:0},{n:'🥈 Kumush',min:200,lv:1,wait:20},{n:'🥇 Oltin',min:500,lv:2,wait:30},{n:'💎 Olmos',min:900,lv:2,wait:45}];
+const LEAGUES=[['Bronza',0,0,0,'#c47c40'],['Kumush',150,1,20,'#aebdcc'],['Oltin',350,1,25,'#f0b93a'],['Platina',600,2,30,'#3fc7bd'],['Olmos',900,2,35,'#4a86ff'],['Toj',1300,2,40,'#9b59e0'],['Sarkarda',1800,2,45,'#e0473f'],['Hukmdor',2500,2,45,'#ff8a1f']].map(([n,min,lv,wait,c])=>({n,min,lv,wait,c}));
+const leagueOf=pts=>{let i=0;LEAGUES.forEach((l,k)=>{if(pts>=l.min)i=k});return i};
+// our own badges: a shield with a fortress on it, gaining swords, laurel, wings, gem and crown as the rank rises
+function badge(i,px){
+ const l=LEAGUES[i]||LEAGUES[0],c=l.c,ed=i>=2?'#ffe9a0':'#eef2f8';let o='';
+ if(i>=6)for(const k of[-1,1])o+=`<g transform="translate(50 52) scale(${k} 1)"><path d="M24 -8 50 -24 44 -10 52 -8 42 2 48 6 36 12 40 18 24 18Z" fill="${c}" stroke="${ed}" stroke-width="2"/></g>`;
+ else if(i>=3)for(const k of[-1,1])o+=`<g transform="translate(50 52) scale(${k} 1)"><path d="M26 -10 46 -18 38 -4 46 0 34 6 38 12 26 14Z" fill="${c}" stroke="${ed}" stroke-width="2"/></g>`;
+ if(i>=1)for(const k of[-1,1])o+=`<g transform="translate(50 52) rotate(${k*42})"><path d="M-3 -47 0 -52 3 -47 3 30 -3 30Z" fill="#dfe7f2" stroke="#56637a"/><rect x="-9" y="28" width="18" height="5" rx="2" fill="#ffd45c"/><rect x="-2.5" y="33" width="5" height="10" fill="#7a5230"/></g>`;
+ o+=`<g transform="translate(50 56) scale(.82) translate(-50 -56)">`;
+ o+=`<path d="M50 14 81 25V53Q79 78 50 94Q21 78 19 53V25Z" fill="${c}" stroke="${ed}" stroke-width="4"/><path d="M50 22 73 30V53Q71 71 50 84Q29 71 27 53V30Z" fill="#14203a" stroke="#0006"/>`;
+ o+=`<path d="M35 68V42h5v5h5v-5h10v5h5v-5h5V68Z" fill="${ed}"/><path d="M45 68V59a5 6 0 0 1 10 0v9Z" fill="#14203a"/>`;
+ o+='</g>';
+ if(i>=2)for(const k of[-1,1])o+=`<g transform="translate(50 60) scale(${k} 1)" fill="#ffd45c">${[0,1,2].map(n=>`<ellipse cx="${20-n*5}" cy="${8+n*7}" rx="6" ry="2.6" transform="rotate(${-55+n*22} ${20-n*5} ${8+n*7})"/>`).join('')}</g>`;
+ if(i>=4)o+=`<path d="M50 70 58 79 50 92 42 79Z" fill="#8fe8ff" stroke="#fff" stroke-width="2"/>`;
+ if(i>=5)o+=`<path d="M32 22 30 4 41 13 50 1 59 13 70 4 68 22Z" fill="#ffd45c" stroke="#8a5a10" stroke-width="2"/><circle cx="50" cy="15" r="3" fill="#ff4d4d"/>`;
+ else o+=`<path d="M50 30 53 36H59L54 40 56 46 50 42 44 46 46 40 41 36H47Z" fill="#ffd45c"/>`;
+ if(i>=7)o+=`<g fill="#ffe27a"><circle cx="14" cy="14" r="3"/><circle cx="86" cy="14" r="3"/><circle cx="50" cy="98" r="3"/></g>`;
+ return `<svg viewBox="-4 -4 108 108" width="${px}" height="${px}" aria-label="${l.n}">${o}</svg>`;
+}
 const RKPTS=[30,18,8,-5,-10,-15];
-const rp=()=>Math.max(0,+store('rp')||0),league=()=>LEAGUES.filter(l=>rp()>=l.min).pop();
+const rp=()=>Math.max(0,+store('rp')||0),league=()=>LEAGUES[leagueOf(rp())];
 let ranked=false,seek=null,rkRoom=false;
-const REWARD=[0,10,20,40],peak=()=>Math.max(+store('peak')||0,rp());
+const REWARD=[0,10,15,20,25,35,45,60],peak=()=>Math.max(+store('peak')||0,rp());
 // a season is a calendar month: the points are halved and the league rewards can be won again
 function seasonCheck(){
  const d=new Date(),now=d.getFullYear()+'-'+(d.getMonth()+1),old=store('season');if(old===now)return;
@@ -749,12 +799,12 @@ function rankApply(place){
  return gift+` 🏆 ${place}-oʻrin: ${d>=0?'+':''}${d} ball (jami ${now}).`+(after!==before?` Yangi daraja: ${after.n}!`:'');
 }
 const scoreOf=()=>{const r=rec();return hlv()*100+r.wins*50+(best()||0)*20+r.bosses*10};
-const lobbyInfo=()=>({h:myHero,r:myRace,l:hlv(),b:best(),n:myName(),s:scoreOf(),rk:seek?1:0,left:seek?seek.left:0});
+const lobbyInfo=()=>({p:rp(),h:myHero,r:myRace,l:hlv(),b:best(),n:myName(),s:scoreOf(),rk:seek?1:0,left:seek?seek.left:0});
 // remember the results of everyone met in a lobby
 function meet(list){
  const all=readJ('friends',{});let changed=false;
  for(const p of list){const l=p.presence.lobby,n=cleanName(l.n);if(p.sameTab||!n||n==='Men'||!Number.isFinite(l.s))continue;
-  const v={s:l.s,l:+l.l||1,b:+l.b||0};if(JSON.stringify(all[n])!==JSON.stringify(v)){all[n]=v;changed=true}}
+  const v={s:l.s,l:+l.l||1,b:+l.b||0,p:Math.max(0,+l.p||0)};if(JSON.stringify(all[n])!==JSON.stringify(v)){all[n]=v;changed=true}}
  if(changed)store('friends',JSON.stringify(all));
 }
 function renderRank(){
@@ -763,7 +813,7 @@ function renderRank(){
  $('rank').innerHTML='<b>👑 Reyting: eng kuchli oʻyinchilar</b>'+rows.slice(0,10).map((r,i)=>'<div class="'+(r.me?'mine':'')+'">'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+' '+r.n+' — '+r.s+' ball · '+r.l+'-daraja · rekord '+r.b+'</div>').join('')+'<div class="done">Onlayn lobbida uchrashgan doʻstlar shu yerda saqlanadi.</div>';
 }
 function renderRecords(){
- renderRank();
+ renderRank();renderAch();renderHats();
  const r=rec(),x=hxp(),l=hlv();
  $('career').innerHTML='<b>🦸 Qahramon darajasi: '+l+'</b><div>Tajriba: '+x+(l<20?' / '+hneed(l):'')+' · har daraja: jon va zarba +2%</div>'+PERKS.map(p=>'<div class="'+(l>=p[0]?'':'done')+'">'+(l>=p[0]?'✅ ':'🔒 '+p[0]+'-daraja: ')+p[1]+' '+p[3]+' — '+p[4]+'</div>').join('');
  $('records').innerHTML='<b>🏆 Rekordlar</b><div>Janglar: '+r.games+' · Gʻalabalar: '+r.wins+'</div><div>Yoʻq qilingan askarlar: '+r.kills+' · Bosslar: '+r.bosses+'</div>'+r.waves.map((w,i)=>'<div>'+(i+1)+'. Omon qolish: '+(+w[0])+' toʻlqin <small>'+String(w[1]).replace(/[<>&]/g,'')+'</small></div>').join('');
@@ -777,9 +827,9 @@ function perkCast(P,k){
 const today=()=>new Date().toDateString();
 function claimDaily(){
  const d=readJ('daily',{});if(d.day===today())return;
- const y=new Date();y.setDate(y.getDate()-1);const streak=d.day===y.toDateString()?Math.min(7,(+d.streak||0)+1):1,n=1+streak;
+ const y=new Date();y.setDate(y.getDate()-1);const prev=+d.streak||0,streak=d.day===y.toDateString()?(prev>=7?1:prev+1):1,n=1+streak+(streak===7?20:0);
  store('daily',JSON.stringify({day:today(),streak}));stars+=n;store('stars',stars);sfx('win');renderShop();renderExtra();
- $('dailyb').textContent='🎁 +'+n+' ⭐ olindi! Ketma-ket: '+streak+'-kun';
+ $('dailyb').textContent='🎁 +'+n+' ⭐ olindi! '+streak+'/7 kun'+(streak===7?' — katta sovgʻa!':'');
 }
 
 /* ---------- daily quests ---------- */
@@ -952,7 +1002,7 @@ function towerHit(e,t){
  const k=kindOf(e),others=r=>G.ents.filter(f=>f!==t&&foe(e,f)&&f.kind!=='castle'&&f.kind!=='build'&&!(f.kind==='hero'&&f.dead>0)&&dist(f,t)<r);
  if(k===7){addFx(t.x,t.z,4,0xff7a2f,.4);for(const f of others(4.5))hurt(f,e.dmg*.7,e)}
  else if(k===8){t.slow=2.5;for(const f of others(3.5))f.slow=2;addFx(t.x,t.z,3.5,0x9fe8ff,.4)}
- else if(k===9){let from=t;for(const f of others(8).slice(0,3)){elemFx(9,from.x,from.z,f.x,f.z);hurt(f,e.dmg*.6,e);from=f}}
+ else if(k===9){const storm=wx()===1?1.5:1;let from=t;for(const f of others(8).slice(0,3)){elemFx(9,from.x,from.z,f.x,f.z);hurt(f,e.dmg*.6*storm,e);from=f}}
 }
 // enemies cannot walk through walls; they attack them instead
 function walls(){
@@ -1122,7 +1172,11 @@ function layout(){
   const key=Math.min(i,j)+'-'+Math.max(i,j);if(!seen.has(key)){seen.add(key);ROADS.push([a,BASE[j]])}
  }));
 }
-let shadows=!(navigator.deviceMemory<=4);
+const GFX=[['Tez',false,.8],['Oʻrta',false,1.25],['Chiroyli',true,1.5]];
+let gfxPick=Math.max(0,Math.min(2,+(store('gfx')??(navigator.deviceMemory<=4?1:2))));
+let shadows=GFX[gfxPick][1];
+const ratio=()=>Math.min(window.devicePixelRatio||1,GFX[gfxPick][2]);
+function applyGfx(){gfxPick=Math.max(0,Math.min(2,+(store('gfx')??gfxPick)));shadows=GFX[gfxPick][1];renderer.setPixelRatio(ratio());vmat.needsUpdate=true;resize();gfxLabel();world()}
 function segDist(x,z,a,b){
  const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));
  return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);
@@ -1303,7 +1357,7 @@ const HEROES=[
  {n:'Jaloliddin',i:'⚔️',d:'Yengilmas sarkarda',hp:860,dmg:55,range:2.5,cd:.9,spd:12,c:0x2f6fd0,w:'sword',s:[
   ['⚔️ Qoʻsh qilich',8,'nova',{r:6,dmg:170}],['🌊 Daryodan sakrash',9,'dash',{d:20}],['🔥 Jasorat',18,'rage',{dur:7,r:10}],['⚡ Sulton gʻazabi',60,'nova',{r:13,dmg:430,stun:2}]]}
 ];
-let myHero=0;
+let myHero=Math.max(0,+store('hero')||0);if(!HEROES[myHero])myHero=0;
 const PETS=[['Yoʻq','Yordamchisiz'],['🐺 Boʻri','Har zarbasi qahramonni davolaydi'],['🦅 Burgut','Har 4-zarbasi uch karra kuchli'],['🐲 Ajdarcha','Olovi atrofdagilarni ham kuydiradi'],
  ['🐢 Toshbaqa','Qahramon jonini doim tiklaydi'],['🦊 Tulki','Har soniyada +4 oltin topadi'],['🦉 Boyqush','Dushmanni sekinlashtiradi'],['🔥 Qaqnus','Har 8 s qoʻshinni davolaydi']];
 // model number of a pet (3 is taken by the warship)
@@ -1342,7 +1396,7 @@ function heroMesh(o,hi){
  return m;
 }
 function monsterMesh(t){return figure(t,(MONSTERS[t]||MONSTERS.x2)())}
-function bossMesh(o,code){return figure('boss'+code+o,bossParts(o===6?BOSSES[code][2]:COL[o],BOSSES[code][1]))}
+function bossMesh(o,code){if(code==='x7'){const m=figure('boss7'+o,MONSTERS.x2());return m}return figure('boss'+code+o,bossParts(o===6?BOSSES[code][2]:COL[o],BOSSES[code][1]))}
 function minerMesh(o){
  const m=figure('m'+o,minerParts(COL[o]));
  const sack=new THREE.Mesh(merged('sack',[['ball',.42,.45,.36,0,1.1,-.6,0xb08a4a],['ball',.2,.16,.2,0,1.55,-.6,0xffc845]]),vmat);sack.visible=false;m.add(sack);m.userData={sack};return m;
@@ -1352,6 +1406,7 @@ function model(code,o){
  const t=code[0],a=+code[1],b=+code[2];let m,s=1;
  if(t==='c')m=castleMesh(o,a);else if(t==='h'){m=heroMesh(o,a);s=1.6}else if(t==='u'){m=soldier(o,a,b);s=RACES[a].u[b][8]}
  else if(t==='s'){m=a>1?flyerMesh(o,a):siegeMesh(o,a);s=1.15}else if(t==='p'){m=petMesh(o,a);s=1}else if(t==='b'){m=code[2]==='a'||code[2]==='b'?nestMesh(o,code[2]):building(o,a,b)}else if(t==='w'){m=wallMesh(o,b)}else if(t==='m'){m=minerMesh(o);s=1.15}else if(isBoss(code)){m=bossMesh(o,code);s=1.25}else{m=monsterMesh(code);s=code==='x2'?1.3:1.1}
+ if(t==='h'&&o===ME)wearHat(m);
  m.scale.set(s,s,s);m.rotation.order='YXZ';return m;
 }
 const KIND={c:'castle',h:'hero',u:'unit',s:'unit',p:'pet',b:'build',m:'miner',x:'unit',w:'build'};
@@ -1399,10 +1454,17 @@ function bossHit(e,t){
 }
 function spawnBoss(){
  if(G.ents.filter(e=>!e.gone&&isBoss(e.code)&&e.o===6).length>=3)return;
- const code=['x4','x5','x6'][G.bossN++%3];
+ const code=['x4','x5','x6','x7'][G.bossN++%4];
  boss(6,Math.random()*8-4,Math.random()*8-4,BOSS_HP,code);addFx(0,0,14,BOSSES[code][2],1.2);say('👹 Markazda '+BOSSES[code][0]+' paydo boʻldi!');
 }
+// every few seconds the sky dragon rains fire on those near it
+function meteors(e,dt){
+ if((e.rain=(e.rain??4)-dt)>0)return;e.rain=7;
+ const near3=G.ents.filter(f=>!f.gone&&f.hp>0&&f.kind!=='castle'&&f.kind!=='pet'&&!(f.kind==='hero'&&f.dead>0)&&foe(e,f)&&dist(e,f)<18).slice(0,3);
+ for(const f of near3){elemFx(7,e.x,e.z,f.x,f.z);for(const g of G.ents.slice())if(foe(e,g)&&g.kind!=='castle'&&dist(g,f)<3.5)hurt(g,90,e)}
+}
 function monster(e,dt){
+ if(e.code==='x7')meteors(e,dt);
  const c=e.camp,far=Math.hypot(e.x-c.x,e.z-c.z);
  if((e.think-=dt)<=0){e.think=.4;e.foe=far<20?near(e,isBoss(c.t)?14:c.t==='x2'?12:9):null}
  const t=e.foe;
@@ -1616,7 +1678,7 @@ function newGame(){
  teamSize=!surv&&!camp&&(c.ts===2||c.ts===3)?c.ts:1;
  curMap=camp?CAMPAIGN[camp-1][1]:MAPS[c.mp]?c.mp:+store('map')||0;if(!MAPS[curMap])curMap=0;
  world(c.seed);
- G={t:0,uid:0,ents:[],res:[],resT:0,players:[],creepT:30,bossT:BOSS_EVERY,bossN:0,night:false,awarded:false,level:c.lv??1,over:false,ended:false,watch:false,lost:false,ev:[],chests:[],surv,wave:0,waveT:30,rk:!!(cfg?cfg.rk:ranked)};
+ G={t:0,uid:0,ents:[],res:[],resT:0,players:[],creepT:30,bossT:BOSS_EVERY,bossN:0,night:false,awarded:false,level:c.lv??1,over:false,ended:false,watch:false,lost:false,ev:[],chests:[],surv,sd:!cfg&&!ranked?matchLen():SUDDEN,wave:0,waveT:30,rk:!!(cfg?cfg.rk:ranked)};
  Object.assign(NET,{q:[],seq:0,seen:[],gone:[],acc:0,k:0,parts:{},got:0,last:now0,map:new Map()});
  for(let i=0;i<6;i++){
   const [x,z]=BASE[i],a=Math.atan2(z,x),H=HEROES[c.h[i]];
@@ -1772,8 +1834,19 @@ function dropChest(o,x,z){
  const m=mesh('chest',[['box',1.6,.9,1.1,0,.45,0,0x8a5a30],['box',1.7,.35,1.2,0,1.05,0,0x6a4428],['box',.22,1.3,1.22,-.55,.65,0,0xffc845],['box',.22,1.3,1.22,.55,.65,0,0xffc845],['box',.3,.36,.1,0,.82,.6,0xffe27a]]);
  m.position.set(x,0,z);m.scale.set(1.3,1.3,1.3);G.chests.push({o,x,z,t:20,m,beam:0});if(o===ME)say('🎁 Sandiq tushdi! Qahramon yaqinlashsin');
 }
+function magicChest(dt){
+ if(G.surv||(G.magic=(G.magic??50)-dt)>0)return;G.magic=75;if(G.chests.some(c=>c.o<0))return;
+ const a=Math.random()*6.283,d=30+Math.random()*50;dropChest(-1,Math.cos(a)*d,Math.sin(a)*d);
+ G.chests[G.chests.length-1].t=45;say('🔮 Sehrli sandiq paydo boʻldi! Birinchi yetgan oladi (xaritaga qarang)');
+}
 function chests(dt){
- for(let i=G.chests.length-1;i>=0;i--){const c=G.chests[i],P=G.players[c.o],h=P.hero;c.t-=dt;
+ magicChest(dt);
+ for(let i=G.chests.length-1;i>=0;i--){const c=G.chests[i];c.t-=dt;
+  if(c.o<0){const w=G.players.find(p=>p.alive&&!(p.hero.dead>0)&&Math.hypot(p.hero.x-c.x,p.hero.z-c.z)<5);
+   if((c.beam-=dt)<0){c.beam=.5;spark('box',0xb96bff,.5,.8,(m,k)=>{m.position.set(c.x,4+k*3,c.z);m.scale.set(.4*(1-k),7,.4*(1-k))})}
+   if(w){w.gold+=400;w.hero.hp=w.hero.max;addFx(c.x,c.z,7,0xb96bff,.9);say('🔮 '+NAMES[w.id]+' sehrli sandiqni oldi: +400 oltin va toʻliq jon');if(w.id===ME)sfx('win')}
+   if(w||c.t<=0){scene.remove(c.m);G.chests.splice(i,1)}continue}
+  const P=G.players[c.o],h=P.hero;
   if((c.beam-=dt)<0){c.beam=.5;spark('box',0xffe27a,.45,.8,(m,k)=>{m.position.set(c.x,4+k*3,c.z);m.scale.set(.35*(1-k),6,.35*(1-k))})}
   if(!P.alive||(!(h.dead>0)&&Math.hypot(h.x-c.x,h.z-c.z)<5)||c.t<=0){
    if(P.alive){const r=RELICS[Math.floor(Math.random()*RELICS.length)];r[2](P);if(c.o===ME){note('🎁 '+r[0]+': '+r[1]+'!',5);sfx('win')}addFx(c.x,c.z,5,0xffd45c,.8)}
@@ -1814,6 +1887,7 @@ function award(title){
  const P=G.players[ME],win=title.startsWith('Gʻalaba'),n=(win?3:1)+Math.min(3,P.st.b)+Math.min(1,P.st.d)+(G.surv?Math.floor(Math.max(0,G.wave-1)/3):0);
  $('endP').textContent+=record(P,win);
  if(G.rk)$('endP').textContent+=rankApply(win?1:Math.max(2,1+G.players.filter(p=>p.alive&&p.id!==ME).length));
+ $('endP').textContent+=achCheck();
  const before=stars;const q=questDone(P,win);stars+=n+q.bonus;store('stars',stars);
  const open=SKINS.find(k=>k[1]>before&&k[1]<=stars);
  $('endP').textContent+=` +${n} ⭐ (jami ${stars})`+(open?`. Yangi rang ochildi: ${open[0]}!`:'')+(q.bonus?` 📜 Vazifa bajarildi: ${q.names.join(', ')} (+${q.bonus}⭐)`:'');
@@ -1862,7 +1936,7 @@ function step(e,x,z,dt){
 }
 function update(dt){
  G.t+=dt;
- const sudden=G.surv?0:Math.max(0,G.t-SUDDEN);
+ const sudden=G.surv?0:Math.max(0,G.t-G.sd);
  if(sudden&&!G.sudden){G.sudden=true;say('⏰ Soʻnggi jang: qalʼalar yemirila boshladi!')}
  if(G.surv)waves(dt);
  for(const P of G.players){
@@ -1984,6 +2058,7 @@ function minimap(){
  for(const [a,b] of ROADS){mc.moveTo(mp(a[0]),mp(a[1]));mc.lineTo(mp(b[0]),mp(b[1]))}mc.stroke();
  const dot=(x,z,r,c)=>{mc.fillStyle=c;mc.fillRect(mp(x)-r,mp(z)-r,r*2,r*2)};
  for(const q of G.res)dot(q.x,q.z,1.5,['#d9793a','#ffd23f','#8fe8ff','#ff8a93'][q.k]);
+ for(const c of G.chests)if(c.o<0){dot(c.x,c.z,7,'#fff');dot(c.x,c.z,5,'#b96bff')}
  for(const e of G.ents){
   if(e.kind==='castle'){dot(e.x,e.z,7,'#fff');dot(e.x,e.z,5,hex(COL[e.o]))}
   else if(e.kind==='unit'||e.kind==='miner')dot(e.x,e.z,2,hex(COL[e.o]));
@@ -2003,7 +2078,10 @@ function renderRaces(){
  $('races').innerHTML=RACES.map((r,i)=>`<button data-r="${i}" class="${i===myRace?'sel':''}"><b>${r.n}</b><small>${r.d}</small></button>`).join('');
 }
 function renderTeams(){$('teams').innerHTML=[[1,'Har kim oʻzi'],[3,'3 ga 3'],[2,'2×2×2']].map(([v,n])=>`<button data-t="${v}" class="${v===myTeam?'sel':''}">${n}</button>`).join('')}
-$('teams').onclick=e=>{const b=e.target.closest('button');if(b){myTeam=+b.dataset.t;renderTeams()}};
+function renderLen(){$('len').innerHTML=[['⚡ Tezkor (~6 daq.)',180],['⚔️ Oddiy (~10 daq.)',SUDDEN]].map(([n,v])=>`<button data-v="${v}" class="${v===matchLen()?'sel':''}">${n}</button>`).join('')}
+const matchLen=()=>store('len')==='180'?180:SUDDEN;
+$('len').onclick=e=>{const b=e.target.closest('button');if(b){store('len',b.dataset.v);renderLen()}};
+$('teams').onclick=e=>{const b=e.target.closest('button');if(b){myTeam=+b.dataset.t;store('team',myTeam);renderTeams()}};
 renderTeams();
 function renderExtra(){
  $('starchip').textContent='⭐ '+stars;
@@ -2045,7 +2123,7 @@ function hud(){
  const P=G.players[ME],h=P.hero;
  $('gold').textContent=Math.floor(P.gold);$('inc').textContent='+'+P.inc+'/s';
  $('hero').textContent=!P.alive?'☠️':h.dead>0?'⏳ '+Math.ceil(h.dead):`${HEROES[P.h].i} ${h.lvl}-dar. ❤️ ${Math.ceil(h.hp)}`;
- const s=Math.floor(G.t);$('time').textContent=(s>=780?'🔥 ':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ const s=Math.floor(G.t);$('time').textContent=(s>=(G.sd||SUDDEN)?'🔥 ':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
  const b=BOSS_EVERY-s%BOSS_EVERY;$('time').textContent+=' · 👹 '+Math.floor(b/60)+':'+String(b%60).padStart(2,'0')+(isNight(G.t)?' 🌙':' ☀️')+['',' 🌧️',' 🌫️'][wx()]+(P.dragon>0?' 🐉'+Math.ceil(P.dragon):'');
  if(G.surv)$('time').textContent='🛡️ '+G.wave+'-toʻlqin · '+Math.max(0,Math.ceil(G.waveT))+' s';
  [...$('chips').children].forEach((b,i)=>{
@@ -2063,16 +2141,26 @@ function hud(){
 let cx=0,cz=0,zoom=42,follow=true;
 function focus(x,z){cx=Math.max(-MAP,Math.min(MAP,x));cz=Math.max(-MAP,Math.min(MAP,z))}
 $('mtabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('mtabs').children].forEach(c=>c.classList.toggle('sel',c===b));[...$('mbody').children].forEach((s,i)=>s.hidden=i!==+b.dataset.p);$('mbody').scrollTop=0};
-$('races').onclick=e=>{const b=e.target.closest('button');if(b){myRace=+b.dataset.r;renderRaces();lobbyMe()}};
-$('heroes').onclick=e=>{const b=e.target.closest('button');if(b){myHero=+b.dataset.h;renderRaces();lobbyMe()}};
+$('races').onclick=e=>{const b=e.target.closest('button');if(b){myRace=+b.dataset.r;store('race',myRace);renderRaces();lobbyMe()}};
+$('heroes').onclick=e=>{const b=e.target.closest('button');if(b){myHero=+b.dataset.h;store('hero',myHero);renderRaces();lobbyMe()}};
 function lobbyMe(){if(mode==='lobby')room.presence({lobby:lobbyInfo(),game:null}).catch(()=>{})}
+function myHat(){const h=+store('hat')||0;return HATS[h]&&HATS[h][1]<=stars?h:0}
+function renderHats(){const el=$('hats');if(el)el.innerHTML=HATS.map(([n,need],i)=>`<button data-h="${i}" class="${i===myHat()?'sel':''}" ${need>stars?'disabled':''}>${n}${need>stars?' 🔒'+need+'⭐':''}</button>`).join('')}
+function wearHat(m){
+ const h=myHat();if(!h)return;const G1=0xf4c34a,p=[];
+ if(h===1){p.push(['box',.6,.16,.6,0,3.02,0,G1]);for(const x of[-.24,0,.24])p.push(C(.09,.28,x,3.22,.22,G1),C(.09,.28,x,3.22,-.22,G1))}
+ if(h===2)for(const x of[-1,1])p.push(C(.13,.55,x*.34,3.05,0,0xb3261e,0,-x*.5));
+ if(h===3)for(let i=0;i<10;i++){const a=i*.628;p.push(['box',.16,.09,.16,Math.cos(a)*.42,3.35,Math.sin(a)*.42,0xfff3a0])}
+ if(h===4)p.push(['box',.85,.08,.85,0,2.98,0,0x17161d],['box',.5,.55,.5,0,3.28,0,0x17161d],['box',.52,.12,.52,0,3.08,0,0xd9482f]);
+ m.add(new THREE.Mesh(merged('hat'+h,p),vmat));
+}
 function renderPets(){$('pets').innerHTML=PETS.map((p,i)=>`<button data-p="${i}" class="${i===myPet?'sel':''}"><b>${p[0]}</b><small>${p[1]}</small></button>`).join('')}
 $('pets').onclick=e=>{const b=e.target.closest('button');if(b){myPet=+b.dataset.p;store('pet',myPet);renderPets()}};
-$('gfx').onclick=()=>{shadows=!shadows;gfxLabel();renderer.setPixelRatio(shadows?Math.min(window.devicePixelRatio||1,1.5):1);vmat.needsUpdate=true;resize();world()};
-function gfxLabel(){$('gfx').textContent='Grafika: '+(shadows?'yuqori':'tejamkor')}
+$('gfx').onclick=()=>{store('gfx',(gfxPick+1)%3);autoOff=false;tier=0;applyGfx()};
+function gfxLabel(){$('gfx').textContent='Grafika: '+GFX[gfxPick][0]}
 async function immerse(){try{await document.documentElement.requestFullscreen()}catch(e){}try{await navigator.wakeLock.request('screen')}catch(e){}}
 $('full').onclick=immerse;
-const SAVEKEYS=['season','claimed','peak','rp','av','prof','stars','hxp','rec','camp','up0','up1','up2','up3','skin','name','friends','best','quests','daily','pet','map','level','music','joy','lang'];
+const SAVEKEYS=['hero','race','team','gfx','len','hat','ach','hist','season','claimed','peak','rp','av','prof','stars','hxp','rec','camp','up0','up1','up2','up3','skin','name','friends','best','quests','daily','pet','map','level','music','joy','lang'];
 $('backup').onclick=async()=>{const o={};for(const k of SAVEKEYS){const v=store(k);if(v!=null)o[k]=v}
  const code='OQ1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));$('save-code').value=code;$('save-code').select?.();
  try{await navigator.clipboard.writeText(code);$('backup').textContent='✅ Nusxalandi'}catch(e){$('backup').textContent='Kodni belgilab nusxalang'}};
@@ -2122,7 +2210,19 @@ $('avs').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pickA
 $('pfok').onclick=()=>{const n=cleanName($('pfname').value);if(!n){$('pfname').classList.add('err');$('pfname').focus?.();return}
  $('pfname').classList.remove('err');store('name',n);store('av',pickAv);store('prof',1);$('pname').value=n;$('prof').hidden=true;meChip();renderRank()};
 $('me').onclick=openProfile;
-seasonCheck();meChip();if(!store('prof'))openProfile();
+function applySave(){
+ stars=+store('stars')||0;skin=+store('skin')||0;if(!SKINS[skin]||SKINS[skin][1]>stars)skin=0;
+ upLv.forEach((_,i)=>upLv[i]=Math.max(0,Math.min(5,+store('up'+i)||0)));
+ myPet=Math.max(0,Math.min(7,+(store('pet')??1)||0));myHero=Math.max(0,+store('hero')||0);if(!HEROES[myHero])myHero=0;
+ myRace=Math.max(0,+store('race')||0);if(!RACES[myRace])myRace=0;myTeam=+store('team')||myTeam;level=+(store('level')??level);curMap=+store('map')||0;if(!MAPS[curMap])curMap=0;
+ $('pname').value=cleanName(store('name'));if(store('prof'))$('prof').hidden=true;seasonCheck();meChip();applyGfx();renderRaces();renderTeams();renderShop();renderExtra();
+}
+myRace=Math.max(0,+store('race')||0);if(!RACES[myRace])myRace=0;myTeam=+store('team')||myTeam;
+applyGfx();renderRaces();renderTeams();renderLen();gfxLabel();
+seasonCheck();meChip();
+// ask for a profile only after a saved one has had the chance to arrive
+let asked=false;const askProfile=()=>{if(!asked&&!store('prof')){asked=true;openProfile()}};
+cloudStart().then(askProfile,askProfile);setTimeout(askProfile,3500);
 $('camp').onclick=()=>{leave();survival=false;camp=Math.min(campDone()+1,CAMPAIGN.length);$('menu').hidden=true;paused=false;newGame()};
 $('surv').onclick=()=>{leave();survival=true;$('menu').hidden=true;paused=false;newGame();say('Qalʼangizni himoya qiling! Binolar quring.')};
 $('start').onclick=()=>{survival=false;leave();$('menu').hidden=true;paused=false;newGame();if(!store('tut'))tutShow(0)};
@@ -2146,11 +2246,50 @@ $('again').onclick=()=>{const was=G.rk;$('end').hidden=true;$('menu').hidden=fal
 /* ---------- ranked matchmaking ---------- */
 function openRank(){
  seasonCheck();
- const got=+store('claimed')||0;$('rkgift').innerHTML='<b>🎁 Mavsum mukofotlari</b> (har oy yangilanadi)'+LEAGUES.slice(1).map((x,i)=>`<div>${got>i?'✅':'🔒'} ${x.n}: +${REWARD[i+1]} ⭐ · belgi ${LOCKED[i][0]}</div>`).join('');
+ const got=+store('claimed')||0;$('rkgift').innerHTML='<b>🎖️ Darajalar va mavsum mukofotlari</b><div class="ladder">'+LEAGUES.map((x,i)=>`<figure class="${i===leagueOf(rp())?'now':i>leagueOf(peak())?'off':''}">${badge(i,46)}<figcaption>${x.n}<br>${x.min}+${i?`<br>${got>=i?'✅':'+'+REWARD[i]+'⭐'} ${LOCKED[i-1][0]}`:''}</figcaption></figure>`).join('')+'</div>';
+ $('rkbadge').innerHTML=badge(leagueOf(rp()),96);showBoard();
  const l=league(),next=LEAGUES[LEAGUES.indexOf(l)+1];
  $('rkinfo').textContent=`${l.n} · ${rp()} ball`+(next?` · ${next.n} uchun yana ${next.min-rp()} ball`:'')+(l.wait?'. Haqiqiy oʻyinchilar qidiriladi.':'. Bu darajada botlar bilan.');
  $('rkbar').firstElementChild.style.width=(next?Math.round((rp()-l.min)/(next.min-l.min)*100):100)+'%';
  $('menu').hidden=true;$('rankov').hidden=false;
+}
+// cloud: inside Claude every player has a private save and one public ranking row
+const cloud={db:null,id:null,ready:false,dirty:false,timer:0};
+function cloudDirty(k){
+ if(!cloud.ready||!SAVEKEYS.includes(k))return;cloudLocalTs();cloud.dirty=true;
+ if(cloud.ready&&!cloud.timer)cloud.timer=setTimeout(cloudPush,2500);
+}
+function cloudLocalTs(){try{localStorage.setItem('olti_ts',Date.now())}catch(e){}}
+async function cloudPush(){
+ cloud.timer=0;if(!cloud.ready||!cloud.dirty)return;cloud.dirty=false;
+ const k={};for(const n of SAVEKEYS){const v=store(n);if(v!=null)k[n]=v}
+ try{await cloud.db.doc('data/users/'+cloud.id+'/save').set({ts:+store('ts')||Date.now(),k})}catch(e){}
+ if(store('prof'))try{await cloud.db.doc('lb/'+cloud.id).set({n:myName(),av:myAv(),rp:rp()})}catch(e){}
+}
+async function cloudStart(){
+ try{navigator.storage?.persist?.()}catch(e){}
+ let db=null,user=null;
+ try{db=await window.claude?.use?.('db');user=await window.claude?.use?.('user')}catch(e){}
+ if(!db||!db.doc||!user)return false;
+ const id=await user.id();if(!id)return false;
+ const snap=await db.doc('data/users/'+id+'/save').get();
+ cloud.db=db;cloud.id=id;
+ const d=snap.exists?snap.data():null;
+ if(d&&d.k&&(!store('prof')||(+d.ts||0)>(+store('ts')||0))){
+  for(const n of SAVEKEYS)if(typeof d.k[n]==='string')store(n,d.k[n]);
+  try{localStorage.setItem('olti_ts',d.ts)}catch(e){}
+  applySave();cloud.dirty=false;
+ }else cloud.dirty=true;
+ cloud.ready=true;cloudPush();return true;
+}
+async function showBoard(){
+ const el=$('board');let rows=[],world=false;
+ if(cloud.ready)try{const q=await cloud.db.collection('lb').orderBy('rp','desc').limit(20).get();
+  rows=q.docs.map(x=>{const v=x.data();return {n:cleanName(v.n)||'Oʻyinchi',av:allAvs().includes(v.av)?v.av:'🦁',p:Math.max(0,Math.floor(+v.rp)||0),me:x.id===cloud.id}});world=true}catch(e){}
+ if(!world)rows=Object.entries(readJ('friends',{})).map(([n,v])=>({n:cleanName(n),av:'👤',p:Math.max(0,+v.p||0),me:false}));
+ rows=rows.filter(r=>!r.me);rows.push({n:myName(),av:myAv(),p:rp(),me:true});rows.sort((a,b)=>b.p-a.p);
+ el.innerHTML='<b>👑 Reyting jadvali</b>'+rows.slice(0,15).map((r,i)=>`<div class="row2${r.me?' mine':''}"><i>${i+1}</i>${badge(leagueOf(r.p),30)}<span>${r.av} ${r.n}</span><em>${LEAGUES[leagueOf(r.p)].n} · ${r.p}</em></div>`).join('')+
+  (world?'':'<small>Bu yerda siz va onlayn oʻyinda uchragan oʻyinchilar koʻrinadi.</small>');
 }
 function seekEnd(){if(seek){clearInterval(seek.timer);seek=null}}
 // a match against bots, used in Bronze and whenever nobody else is around
@@ -2264,8 +2403,8 @@ let last=0,uiT=0,spin=0,slowT=0,tier=0;
 // if the battle stays under ~25 fps, lower the resolution first, then drop shadows
 let autoOff=false;
 function restoreQuality(){
- if(!tier)return;tier=0;slowT=0;if(autoOff){autoOff=false;shadows=true;gfxLabel();vmat.needsUpdate=true}
- renderer.setPixelRatio(shadows?Math.min(window.devicePixelRatio||1,1.5):1);resize();
+ if(!tier)return;tier=0;slowT=0;if(autoOff){autoOff=false;shadows=true;vmat.needsUpdate=true}
+ renderer.setPixelRatio(ratio());resize();
 }
 function autoQuality(ms){
  if(tier>=2||!G||G.ended||!$('menu').hidden||document.hidden||ms>500){slowT=0;return}
